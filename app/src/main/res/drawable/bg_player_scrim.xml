@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放器控制层底色：上透明下渐黑 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="#F0000000"
+        android:startColor="#00000000"
+        android:type="linear" />
+</shape>

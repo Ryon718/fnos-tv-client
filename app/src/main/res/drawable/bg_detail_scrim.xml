@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 详情页主视觉遮罩：上透明，往下渐黑，保证标题与简介可读 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#66000000"
+        android:centerY="0.42"
+        android:endColor="#FA07090E"
+        android:startColor="#00000000"
+        android:type="linear" />
+</shape>

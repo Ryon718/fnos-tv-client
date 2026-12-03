@@ -228,6 +228,26 @@ public class HomeActivity extends AppCompatActivity {
         tvAccountName.setText(u == null || u.trim().isEmpty() ? "账号" : u.trim());
     }
 
+    /** 二级页面（详情/选集/列表）隐藏顶栏，回到首页再显示 */
+    private void showTopBar(boolean show) {
+        View bar = findViewById(R.id.homeTopBar);
+        if (bar != null) bar.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /** 二级页左上角的返回键 */
+    private View makeBackChip(final Runnable onBack) {
+        TextView back = new TextView(this);
+        back.setText("‹");
+        back.setTextSize(isLandscape() ? 26 : 22);
+        back.setTextColor(0xFFFFFFFF);
+        back.setGravity(Gravity.CENTER);
+        back.setBackgroundResource(R.drawable.bg_top_btn);
+        back.setFocusable(true);
+        back.setClickable(true);
+        back.setOnClickListener(v -> onBack.run());
+        return back;
+    }
+
     /** 设置整屏浮层 */
     private void showSettings() {
         if (settingsOpen) return;
@@ -341,6 +361,7 @@ public class HomeActivity extends AppCompatActivity {
         heroSignature = null;
         showingOverview = true;
         overviewBuilt = true;
+        showTopBar(true);
 
         // ① 继续播放：横排 16:9 卡片，内容由 loadContinueWatching 填充
         LinearLayout continueWatchingBox = new LinearLayout(this);
@@ -438,6 +459,7 @@ public class HomeActivity extends AppCompatActivity {
         }
         showingOverview = true;
         showingEpisodes = false;
+        showTopBar(true);
         savedDetailItem = null; savedDetailInfo = null;
         if (attachOverview()) {
             AppLog.d("Overview", "返回首页：贴回原有视图（不重建，无闪烁）");
@@ -1186,6 +1208,125 @@ public class HomeActivity extends AppCompatActivity {
 
 
     /** 兼容旧调用：按当前屏幕尺寸生成一张卡片 */
+    /** 媒体库列表卡：海报 + 评分/4K 角标 + 下方片名与「共N集 · 年份」（官方版式） */
+    private View makeBrowseCard(PlayListItem item, int cardW, int posterH) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setFocusable(true);
+        wrap.setClickable(true);
+        wrap.setBackgroundResource(R.drawable.bg_media_card);
+        wrap.setPadding(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(4));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(col, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout thumb = new FrameLayout(this);
+        col.addView(thumb, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, posterH));
+
+        RoundedImageView iv = new RoundedImageView(this);
+        iv.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackgroundColor(getResources().getColor(R.color.hero_bg));
+        iv.setCornerRadius(8);
+        String imgUrl = makePosterUrl(item.poster);
+        if (imgUrl != null) iv.setTag(imgUrl);
+        thumb.addView(iv);
+
+        // 评分角标（左上）
+        String vote = item.voteAverage;
+        if (vote != null && !vote.isEmpty() && !"0".equals(vote) && !"0.0".equals(vote)) {
+            TextView rate = new TextView(this);
+            rate.setText(vote);
+            rate.setTextSize(isLandscape() ? 12 : 10);
+            rate.setTypeface(Typeface.DEFAULT_BOLD);
+            rate.setTextColor(0xFFFFFFFF);
+            rate.setBackgroundResource(R.drawable.bg_badge_dark);
+            rate.setPadding(dpToPx(6), dpToPx(1), dpToPx(6), dpToPx(2));
+            FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.leftMargin = dpToPx(6);
+            rlp.topMargin = dpToPx(6);
+            thumb.addView(rate, rlp);
+        }
+
+        // 4K 角标（右下）
+        String res = null;
+        if (item.mediaStream != null && item.mediaStream.resolutions != null
+                && !item.mediaStream.resolutions.isEmpty()) {
+            res = item.mediaStream.resolutions.get(0);
+        }
+        if (res != null) {
+            String tag = res.toUpperCase().contains("2160") || res.toUpperCase().contains("4K") ? "4K"
+                    : (res.toUpperCase().contains("1080") ? "1080P" : null);
+            if (tag != null) {
+                TextView q = new TextView(this);
+                q.setText(tag);
+                q.setTextSize(isLandscape() ? 10 : 9);
+                q.setTypeface(Typeface.DEFAULT_BOLD);
+                q.setTextColor(0xFF10131A);
+                q.setBackgroundResource(R.drawable.bg_badge_light);
+                q.setPadding(dpToPx(5), dpToPx(1), dpToPx(5), dpToPx(1));
+                FrameLayout.LayoutParams qlp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                qlp.rightMargin = dpToPx(6);
+                qlp.bottomMargin = dpToPx(6);
+                qlp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+                thumb.addView(q, qlp);
+            }
+        }
+
+        TextView title = new TextView(this);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dpToPx(8);
+        title.setLayoutParams(tlp);
+        title.setText(item.title != null ? item.title : "未知");
+        title.setTextSize(isLandscape() ? 13 : 12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFFFFFFFF);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(title);
+
+        TextView meta = new TextView(this);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.topMargin = dpToPx(2);
+        meta.setLayoutParams(mlp);
+        meta.setText(formatBrowseMeta(item));
+        meta.setTextSize(isLandscape() ? 11 : 10);
+        meta.setTextColor(0xFF8A93A6);
+        meta.setSingleLine(true);
+        meta.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(meta);
+
+        View ring = UiKit.focusRing(this);
+        wrap.addView(ring, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        wrap.setTag(item);
+        wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
+        UiKit.bindCardFocus(wrap, ring, 1.05f);
+        return wrap;
+    }
+
+    /** 「共 60 集 · 2026」这种副标题 */
+    private String formatBrowseMeta(PlayListItem item) {
+        StringBuilder sb = new StringBuilder();
+        int eps = item.localNumberOfEpisodes > 0 ? item.localNumberOfEpisodes : item.numberOfEpisodes;
+        if (eps > 0) sb.append("共 ").append(eps).append(" 集");
+        else if ("Movie".equals(item.type)) sb.append("电影");
+        else if (item.getCategoryLabel() != null) sb.append(item.getCategoryLabel());
+        String date = item.airDate;
+        if (date != null && date.length() >= 4) {
+            sb.append(sb.length() > 0 ? " · " : "").append(date.substring(0, 4));
+        }
+        return sb.toString();
+    }
+
     private View makeItemCard(PlayListItem item) {
         int[] size = computeCardSize();
         return makeItemCard(item, size[0], size[1]);
@@ -2044,7 +2185,10 @@ public class HomeActivity extends AppCompatActivity {
         showingEpisodes = false;
         savedBrowseGuid = ancestorGuid; savedBrowseTitle = title;
         browseFromLibrary = false;
-        if (container == moviesContainer) showingOverview = false;
+        if (container == moviesContainer) {
+            showingOverview = false;
+            showTopBar(false);
+        }
 
         // 存储当前浏览上下文，排序变化时用于重新加载
         currentBrowseGuid = ancestorGuid;
@@ -2079,25 +2223,9 @@ public class HomeActivity extends AppCompatActivity {
 
                     // 整段渲染做兜底：即使某张卡片数据异常也只显示错误提示，不再闪退
                     try {
-                        TextView h = new TextView(HomeActivity.this);
-                        h.setLayoutParams(new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                        h.setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(4));
-                        h.setText(title + "  ·  " + total + " 项");
-                        h.setTextColor(getResources().getColor(R.color.text_primary));
-                        h.setTextSize(17);
-                        h.setTypeface(Typeface.DEFAULT_BOLD);
-                        container.addView(h);
-
-                        // 排序筛选栏
-                        LinearLayout sortFilterBar = makeLibSortFilterBar();
-                        sortFilterBar.setTag("lib_sort_bar");
-                        container.addView(sortFilterBar);
-                        container.addView(makeSpacer(8));
-
                         browseRenderCursor = 0;
                         browseRenderList = list;
-                        appendBrowseRows(container, list, total);
+                        renderBrowsePage(container, list, total, title);
                     } catch (Throwable t) {
                         AppLog.e("Browse", "列表渲染失败 items=" + list.size(), t);
                         showBrowseError(container, t);
@@ -2122,6 +2250,115 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
+    /** 浏览页的一列数：布局按钮在 4 / 6 / 8 之间循环 */
+    private int browseCols = 6;
+
+    /** 浏览页整体渲染：官方式头部（媒体库｜库名 共N项 + 右侧排序/布局）*/
+    private void renderBrowsePage(final LinearLayout container, final List<PlayListItem> list,
+                                  final int total, final String title) {
+        container.removeAllViews();
+        container.addView(makeBrowseHeader(title, total, container));
+        browseRenderCursor = 0;
+        browseRenderList = list;
+        appendBrowseRows(container, list, total);
+    }
+
+    private View makeBrowseHeader(final String title, final int total, final LinearLayout container) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(sidePad(), dpToPx(isLandscape() ? 22 : 14), sidePad(), dpToPx(10));
+
+        View back = makeBackChip(this::restoreOverview);
+        LinearLayout.LayoutParams bcLp = new LinearLayout.LayoutParams(dpToPx(40), dpToPx(40));
+        bcLp.rightMargin = dpToPx(14);
+        bar.addView(back, bcLp);
+
+        TextView crumb = new TextView(this);
+        crumb.setText("媒体库｜");
+        crumb.setTextColor(0xFF8A93A6);
+        crumb.setTextSize(isLandscape() ? 15 : 13);
+        bar.addView(crumb);
+
+        TextView name = new TextView(this);
+        name.setText(title == null ? "" : title);
+        name.setTextColor(0xFFFFFFFF);
+        name.setTextSize(isLandscape() ? 20 : 17);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        bar.addView(name);
+
+        TextView cnt = new TextView(this);
+        cnt.setText("  共 " + total + " 项");
+        cnt.setTextColor(0xFF8A93A6);
+        cnt.setTextSize(isLandscape() ? 14 : 12);
+        bar.addView(cnt);
+
+        View gap = new View(this);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1));
+        bar.addView(gap);
+
+        // 排序
+        final TextView sort = chip("⇅ " + (libSortColumnIndex == 0 ? "按添加日期" : "按发行日期"));
+        sort.setOnClickListener(v -> {
+            final String[] labels = {"添加日期 降序", "添加日期 升序", "发行日期 降序", "发行日期 升序"};
+            int cur = libSortColumnIndex * 2 + libSortOrderIndex;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("排序")
+                    .setSingleChoiceItems(labels, cur, (d, which) -> {
+                        libSortColumnIndex = which / 2;
+                        libSortOrderIndex = which % 2;
+                        sort.setText("⇅ " + (libSortColumnIndex == 0 ? "按添加日期" : "按发行日期"));
+                        d.dismiss();
+                        reFetchLibraryItems();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(isLandscape() ? 36 : 32));
+        slp.leftMargin = dpToPx(10);
+        sort.setLayoutParams(slp);
+        bar.addView(sort);
+
+        // 布局：4 / 6 / 8 列循环
+        final TextView layout = chip("▦ " + browseCols + " 列");
+        layout.setOnClickListener(v -> {
+            browseCols = browseCols == 4 ? 6 : (browseCols == 6 ? 8 : 4);
+            layout.setText("▦ " + browseCols + " 列");
+            if (browseRenderList != null) {
+                renderBrowsePage(container, browseRenderList, browseRenderList.size(), title);
+            }
+        });
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(isLandscape() ? 36 : 32));
+        llp.leftMargin = dpToPx(10);
+        layout.setLayoutParams(llp);
+        bar.addView(layout);
+        return bar;
+    }
+
+    /** 顶栏/头部的小胶囊按钮 */
+    private TextView chip(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(isLandscape() ? 13 : 12);
+        t.setTextColor(0xFFD6D9DF);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+        t.setBackgroundResource(R.drawable.bg_action_chip);
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setOnFocusChangeListener((v, f) -> {
+            ((TextView) v).setTextColor(f ? 0xFFFFFFFF : 0xFFD6D9DF);
+            v.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(120).start();
+        });
+        return t;
+    }
+
     // 列表分段渲染游标：一次只铺 BROWSE_PAGE 项，避免整库几千条一次性建成视图
     private static final int BROWSE_PAGE = 60;
     private int browseRenderCursor = 0;
@@ -2135,7 +2372,7 @@ public class HomeActivity extends AppCompatActivity {
         float density = getResources().getDisplayMetrics().density;
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int sidePad = dpToPx(12);
-        int cols = Math.max(3, Math.min(8, (int) (screenW / (130 * density))));
+        int cols = Math.max(3, Math.min(8, browseCols));
         int gap = dpToPx(6);
         int cardW = (screenW - sidePad * 2 - gap * 2 * cols) / cols;
         if (cardW < dpToPx(72)) cardW = dpToPx(72);
@@ -2155,8 +2392,8 @@ public class HomeActivity extends AppCompatActivity {
             row.setClipChildren(false);
             int inRow = Math.min(cols, end - idx);
             for (int c = 0; c < cols && idx + c < end; c++) {
-                View card = makeItemCard(list.get(idx + c), cardW, posterH);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, posterH, 1);
+                View card = makeBrowseCard(list.get(idx + c), cardW, posterH);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
                 lp.leftMargin = gap;
                 lp.rightMargin = gap;
                 card.setLayoutParams(lp);
@@ -2164,7 +2401,7 @@ public class HomeActivity extends AppCompatActivity {
             }
             for (int e = inRow; e < cols; e++) {
                 View spacer = new View(this);
-                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, posterH, 1);
+                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, 1, 1);
                 slp.leftMargin = gap;
                 slp.rightMargin = gap;
                 spacer.setLayoutParams(slp);
@@ -2458,360 +2695,215 @@ public class HomeActivity extends AppCompatActivity {
         detachOverview();
         savedDetailItem = item; savedDetailInfo = info;
 
-        boolean isLandscape = getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        final boolean land = isLandscape();
 
         String epTitle = info.item != null && info.item.title != null ? info.item.title : item.title;
         String series = info.item != null && info.item.tvTitle != null ? info.item.tvTitle : "";
         int epNum = info.item != null ? info.item.episodeNumber : 0;
 
-        // 海报路径
-        String posterPath = info.getBackdropPath();
-        if (posterPath == null || (info.item != null && info.item.backdrops == null)) {
-            posterPath = info.getPosterPath();
-        }
-        if (posterPath == null) posterPath = item.poster;
-        String pUrl = makePosterUrl(posterPath);
+        String backdropPath = info.getBackdropPath();
+        if (backdropPath == null || backdropPath.isEmpty()) backdropPath = heroPosterPath(item);
+        if (backdropPath == null) backdropPath = item.poster;
+        String bgUrl = makePosterUrl(backdropPath, 1280);
 
-        if (isLandscape) {
-            // ====== 横屏：左图右信息 ======
-            int screenH = getResources().getDisplayMetrics().heightPixels;
-            // 减去状态栏高度
-            int sbId = getResources().getIdentifier("status_bar_height", "dimen", "android");
-            if (sbId > 0) screenH -= getResources().getDimensionPixelSize(sbId);
-            // 减去导航栏高度（手机底部虚拟键）
-            int nbId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-            if (nbId > 0) screenH -= getResources().getDimensionPixelSize(nbId);
-            // 减去底部菜单栏（tabBar 52dp + divider 1dp）
-            screenH -= (int)(53 * getResources().getDisplayMetrics().density);
-            LinearLayout rootRow = new LinearLayout(this);
-            rootRow.setOrientation(LinearLayout.HORIZONTAL);
-            rootRow.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int heroH = land ? (int) (screenH * 0.70f) : (int) (screenW * 0.66f);
 
-            // 左侧海报（用卡片同款竖图 9:16），圆角处理
-            String posterLand = makePosterUrl(heroPosterPath(item), 900);
-            RoundedImageView posterL = new RoundedImageView(this);
-            // 宽度同时受屏幕宽度限制，超宽屏（电视）上不会占掉半屏以上
-            int posterW = (int) Math.min(screenH * 2 / 3,
-                    getResources().getDisplayMetrics().widthPixels * 0.34f);
-            posterL.setLayoutParams(new LinearLayout.LayoutParams(posterW, screenH));
-            posterL.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            posterL.setBackgroundColor(getResources().getColor(R.color.bg_input));
-            posterL.setCornerRadius(10);
-            if (posterLand != null) {
-                posterL.setTag(posterLand);
-                new Handler(Looper.getMainLooper()).post(() ->
-                        SimpleImageLoader.load(posterLand, posterL, apiManager.getClient()));
-            }
-            rootRow.addView(posterL);
-
-            // 右侧滚动内容
-            androidx.core.widget.NestedScrollView svL = new androidx.core.widget.NestedScrollView(this);
-            svL.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-            LinearLayout contentL = new LinearLayout(this);
-            contentL.setOrientation(LinearLayout.VERTICAL);
-            contentL.setPadding(sidePad(), dpToPx(24), sidePad(), dpToPx(28));
-            buildDetailContent(contentL, item, info, epTitle, series, epNum, pUrl);
-            svL.addView(contentL);
-            rootRow.addView(svL);
-
-            moviesContainer.addView(rootRow);
-        } else {
-            // ====== 竖屏：原布局 ======
-            androidx.core.widget.NestedScrollView scrollView = new androidx.core.widget.NestedScrollView(this);
-            scrollView.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(14, 0, 14, 20);
-
-            // 海报
-            int pScreenW = getResources().getDisplayMetrics().widthPixels;
-            int pScreenH = getResources().getDisplayMetrics().heightPixels;
-            // 竖屏海报：满宽但限制高度（最多 42% 屏高），避免 2:3 竖图把内容顶下去
-            int pPosterH = (int) Math.min(pScreenW * 4f / 3f, pScreenH * 0.42f);
-            RoundedImageView poster = new RoundedImageView(this);
-            poster.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, pPosterH));
-            poster.setAdjustViewBounds(false);
-            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            poster.setBackgroundColor(getResources().getColor(R.color.bg_card));
-            poster.setCornerRadius(10);
-            if (pUrl != null) { poster.setTag(pUrl); }
-            content.addView(poster);
-            if (pUrl != null) {
-                new Handler(Looper.getMainLooper()).post(() ->
-                        SimpleImageLoader.load(pUrl, poster, apiManager.getClient()));
-            }
-            content.addView(makeSpacer(12));
-
-            buildDetailContent(content, item, info, epTitle, series, epNum, pUrl);
-
-            scrollView.addView(content);
-            moviesContainer.addView(scrollView);
-        }
-    }
-
-    /** 给页面包一层下拉刷新 */
-    private View wrapWithRefresh(View inner, final String tag, final Runnable onRefresh) {
-        androidx.swiperefreshlayout.widget.SwipeRefreshLayout srl =
-                new androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this);
-        srl.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        srl.setColorSchemeColors(getResources().getColor(R.color.colorAccent));
-        srl.addView(inner, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        srl.setOnRefreshListener(() -> {
-            AppLog.d("Refresh", "下拉刷新 " + tag);
-            srl.setRefreshing(false);
-            onRefresh.run();
-        });
-        return srl;
-    }
-
-    /** 详情页下拉刷新：重新请求 play/info 并重建（季/集列表也会重新加载） */
-    private View wrapDetailWithRefresh(View inner, final PlayListItem item) {
-        return wrapWithRefresh(inner, "详情 " + item.guid, () -> {
-            seasonsLoading.clear();          // 允许重新请求季列表
-            showDetail(item);
-        });
-    }
-
-    /** 构建详情页的核心内容（元数据、播放按钮、剧集列表） */
-    private void buildDetailContent(LinearLayout content, PlayListItem item, PlayInfoResponse info,
-                                     String epTitle, String series, int epNum, String pUrl) {
-        // 元数据卡片
-        LinearLayout metaCard = new LinearLayout(this);
-        metaCard.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        metaCard.setOrientation(LinearLayout.VERTICAL);
-        metaCard.setBackgroundDrawable(null);
-        metaCard.setPadding(0, 0, 0, 0);
-
-        String typeStr = info.type != null ? info.type : item.type;
-        String typeLabel = "电影";
-        if ("Episode".equals(typeStr)) typeLabel = "剧集";
-        else if ("TV".equals(typeStr)) typeLabel = "剧集";
-        else if ("Video".equals(typeStr)) typeLabel = "视频";
-
-        int runtime = info.item != null ? info.item.runtime : item.runtime;
-        // 评分（直接取 PlayListItem 的 vote_average，保留一位小数）
-        String voteRaw = item.voteAverage;
-        Log.d("Detail", "vote_average from item=" + voteRaw
-                + " from info=" + (info.item != null ? info.item.voteAverage : "null"));
-        String voteLabel = null;
-        if (voteRaw != null && !voteRaw.isEmpty() && !voteRaw.equals("0") && !voteRaw.equals("0.0")) {
-            try {
-                float v = Float.parseFloat(voteRaw);
-                // vote_average 是 0~10 分
-                if (v > 0) voteLabel = String.format("%.1f", v);
-            } catch (NumberFormatException ignored) {}
-        }
-
-        // 标题
-        String bigTitle = epTitle != null ? epTitle : "";
-        if (!series.isEmpty() && !series.equals(epTitle)) {
-            bigTitle = series + (epNum > 0 ? " " + epNum + "集" : "") + (epTitle != null ? " " + epTitle : "");
-        }
-        TextView titleBig = new TextView(this);
-        titleBig.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        titleBig.setText(bigTitle.trim());
-        titleBig.setTextColor(0xFFFFFFFF);
-        titleBig.setTextSize(isLandscape() ? 28 : 22);
-        titleBig.setTypeface(Typeface.DEFAULT_BOLD);
-        metaCard.addView(titleBig);
-
-        // 元数据行
-        TextView meta = new TextView(this);
-        meta.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        meta.setPadding(0, 8, 0, 0);
-        StringBuilder mt = new StringBuilder(typeLabel);
-
-        // 剧集信息: tv_title + parent_title
-        if (info.item != null && info.item.tvTitle != null && !info.item.tvTitle.isEmpty()) {
-            mt.append("  ").append(info.item.tvTitle);
-        }
-        if (info.item != null && info.item.parentTitle != null && !info.item.parentTitle.isEmpty()) {
-            mt.append("  ").append(info.item.parentTitle);
-        }
-        if (info.item != null && info.item.episodeNumber > 0) {
-            mt.append("  第").append(info.item.episodeNumber).append("集");
-        }
-        if (runtime > 0) {
-            long durSec = info.item != null && info.item.duration > 0 ? info.item.duration : runtime * 60L;
-            mt.append("  ·  ").append(formatDuration(durSec));
-        }
-        if (voteLabel != null) mt.append("  ·  ⭐").append(voteLabel);
-        // 分辨率
-        if (info.item != null && info.item.mediaStream != null
-                && info.item.mediaStream.resolutions != null
-                && !info.item.mediaStream.resolutions.isEmpty()) {
-            mt.append("  ·  ").append(info.item.mediaStream.resolutions.get(0));
-        }
-        // 音轨
-        if (info.item != null && info.item.mediaStream != null
-                && info.item.mediaStream.audioType != null
-                && !info.item.mediaStream.audioType.isEmpty()) {
-            mt.append("  ·  ").append(info.item.mediaStream.audioType.get(0));
-        }
-        // 日期
-        String date = info.item != null && info.item.releaseDate != null
-                ? info.item.releaseDate : (info.item != null ? info.item.airDate : null);
-        if (date != null && !date.isEmpty()) mt.append("  ·  ").append(date);
-
-        meta.setText(mt.toString());
-        meta.setTextColor(getResources().getColor(R.color.text_secondary));
-        meta.setTextSize(isLandscape() ? 14 : 13);
-        metaCard.addView(meta);
-
-        content.addView(metaCard);
-        content.addView(makeSpacer(12));
-
-        // 简介卡片（限制最大高度，防过长遮挡播放按钮）
-        String overview = info.item != null && info.item.overview != null
-                ? info.item.overview : item.overview;
-        if (overview != null && !overview.isEmpty()) {
-            TextView ov = new TextView(this);
-            ov.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            ov.setText(overview);
-            ov.setTextColor(getResources().getColor(R.color.text_secondary));
-            ov.setTextSize(isLandscape() ? 15 : 13);
-            ov.setLineSpacing(dpToPx(5), 1.12f);
-            ov.setMaxLines(isLandscape() ? 4 : 5);
-            ov.setEllipsize(TextUtils.TruncateAt.END);
-            content.addView(ov);
-            content.addView(makeSpacer(18));
-        }
-
-        // 播放时间优先用 play/info 接口返回的 ts
-        final String pGuid = item.guid;
-        final String pTitle = item.title;
-        final String pTV = info.item != null && info.item.tvTitle != null ? info.item.tvTitle : "";
-        final String pPoster = item.poster;
-        final String pCat = item.getCategoryLabel();
+        // 播放进度
         final long pTs = info.ts > 0 ? info.ts : (item.ts > 0 ? item.ts : 0);
-        // 总时长优先用 play/info 接口的 duration，其次是 runtime 转秒、item.duration
         long rawDur = info.item != null && info.item.duration > 0 ? info.item.duration : 0;
         if (rawDur <= 0 && info.item != null && info.item.runtime > 0) rawDur = info.item.runtime * 60L;
         if (rawDur <= 0) rawDur = item.duration;
         final long pDur = rawDur;
 
-        final int pEp = item.episodeNumber;
-        final int progressPct = pDur > 0 ? Math.max(0, Math.min(100, (int)(pTs * 100 / pDur))) : 0;
-        final String pParentGuid = info.parentGuid != null && !info.parentGuid.isEmpty() ? info.parentGuid : item.parentGuid;
+        // 主视觉：满宽背景大图 + 底部渐黑遮罩 + 信息压在图上（官方版式）
+        showTopBar(false);
 
-        Log.d("Detail", "pParentGuid=" + pParentGuid + " info.parentGuid=" + (info.parentGuid != null ? info.parentGuid : "null") + " item.parentGuid=" + (item.parentGuid != null ? item.parentGuid : "null"));
-        Log.d("Detail", "继续播放: info.ts=" + info.ts + " pTs=" + pTs
-                + " info.item.duration=" + (info.item != null ? info.item.duration : "null")
-                + " info.item.runtime=" + (info.item != null ? info.item.runtime : "null")
-                + " item.duration=" + item.duration + " → pDur=" + pDur + " pTs=" + pTs);
+        FrameLayout hero = new FrameLayout(this);
+        hero.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, heroH));
 
-        // 播放按钮（自适应高度）
-        FrameLayout playFrame = new FrameLayout(this);
-        playFrame.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        playFrame.setMinimumHeight(dpToPx(isLandscape() ? 58 : 48));
-
-        // 圆角背景（进度条用两层：蓝色 + 灰色）
-        if (progressPct > 0) {
-            LinearLayout progressLayer = new LinearLayout(this);
-            progressLayer.setLayoutParams(new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            progressLayer.setOrientation(LinearLayout.HORIZONTAL);
-            progressLayer.setWeightSum(100);
-
-            // 圆角裁剪：用 GradientDrawable 做背景
-            float r = 10 * getResources().getDisplayMetrics().density;
-            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-            gd.setCornerRadii(new float[]{r, r, r, r, r, r, r, r});
-            gd.setColor(0xFF2A2C30);
-            progressLayer.setBackgroundDrawable(gd);
-
-            View fill = new View(HomeActivity.this);
-            fill.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, progressPct));
-            android.graphics.drawable.GradientDrawable fillGd = new android.graphics.drawable.GradientDrawable();
-            fillGd.setCornerRadii(new float[]{r, r, 0, 0, 0, 0, r, r});
-            fillGd.setColor(0xFFE50914);
-            fill.setBackgroundDrawable(fillGd);
-            progressLayer.addView(fill);
-
-            View rest = new View(HomeActivity.this);
-            rest.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 100 - progressPct));
-            rest.setBackgroundColor(0x00000000); // 透明
-            progressLayer.addView(rest);
-
-            playFrame.addView(progressLayer);
+        ImageView bg = new ImageView(this);
+        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        hero.addView(bg, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (bgUrl != null) {
+            bg.setTag(bgUrl);
+            SimpleImageLoader.load(bgUrl, bg, apiManager.getClient());
         } else {
-            android.graphics.drawable.GradientDrawable whiteBg =
-                    new android.graphics.drawable.GradientDrawable();
-            float wr = dpToPx(6);
-            whiteBg.setCornerRadii(new float[]{wr, wr, wr, wr, wr, wr, wr, wr});
-            whiteBg.setColor(0xFFFFFFFF);
-            playFrame.setBackgroundDrawable(whiteBg);
+            bg.setBackgroundColor(0xFF0E1118);
         }
 
-        // 按钮本身（透明背景）
-        Button playBtn = new Button(this);
-        playBtn.setLayoutParams(new FrameLayout.LayoutParams(
+        View scrim = new View(this);
+        scrim.setBackgroundResource(R.drawable.bg_detail_scrim);
+        hero.addView(scrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        playBtn.setBackgroundDrawable(null);
-        playBtn.setFocusable(true);
-        playBtn.setGravity(Gravity.CENTER);
-        playBtn.setTextColor(progressPct > 0 ? 0xFFFFFFFF : 0xFF000000);
-        playBtn.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                playBtn.setBackgroundColor(progressPct > 0 ? 0x22FFFFFF : 0x22000000);
-                playBtn.setScaleX(1.05f);
-                playBtn.setScaleY(1.05f);
-            } else {
-                playBtn.setBackgroundColor(0x00000000);
-                playBtn.setScaleX(1.0f);
-                playBtn.setScaleY(1.0f);
+
+        // 左上返回
+        View back = makeBackChip(this::restoreOverview);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+                dpToPx(44), dpToPx(44), Gravity.TOP | Gravity.LEFT);
+        blp.leftMargin = dpToPx(24);
+        blp.topMargin = dpToPx(18);
+        hero.addView(back, blp);
+
+        LinearLayout infoBox = new LinearLayout(this);
+        infoBox.setOrientation(LinearLayout.VERTICAL);
+        hero.addView(infoBox, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+
+        Button playBtn = buildDetailInfo(infoBox, item, info, epTitle, series, epNum, pTs, pDur);
+        moviesContainer.addView(hero);
+
+        // 剧集列表（季 → 集）
+        if (item.guid != null && !item.guid.isEmpty()) {
+            LinearLayout epBox = new LinearLayout(this);
+            epBox.setOrientation(LinearLayout.VERTICAL);
+            epBox.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            epBox.setPadding(sidePad(), dpToPx(6), sidePad(), dpToPx(28));
+            moviesContainer.addView(epBox);
+
+            String altGuid = null;
+            if (info.parentGuid != null && !info.parentGuid.isEmpty()
+                    && !info.parentGuid.equals(item.guid)) {
+                altGuid = info.parentGuid;
             }
-        });
+            AppLog.d("Detail", "详情 item.guid=" + item.guid + " type=" + info.type
+                    + " parentGuid=" + (info.parentGuid == null ? "null" : info.parentGuid));
+            loadSeasons(epBox, item.guid, item, playBtn, pTs, altGuid);
+        }
+    }
+
+    /** 详情页信息区：标题 / 元信息 / 简介 / 播放按钮与次级操作 */
+    private Button buildDetailInfo(LinearLayout info, PlayListItem item, PlayInfoResponse infoRes,
+                                   String epTitle, String series, int epNum, long pTs, long pDur) {
+        int pad = sidePad();
+        info.setPadding(pad, dpToPx(10), pad, dpToPx(18));
+
+        String titleText = epTitle == null ? "" : epTitle;
+        if (!series.isEmpty()) titleText = series;
+
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(isLandscape() ? 36 : 27);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setShadowLayer(dpToPx(8), 0, dpToPx(2), 0xAA000000);
+        info.addView(title);
+
+        // 元信息：年份 / 类型 / 分辨率 / 评分
+        StringBuilder metaSb = new StringBuilder();
+        String date = infoRes.item != null ? infoRes.item.airDate : null;
+        if (date != null && date.length() >= 4) metaSb.append(date.substring(0, 4)).append("  /  ");
+        String typeStr = infoRes.type != null ? infoRes.type : item.type;
+        String typeLabel = "Episode".equals(typeStr) || "TV".equals(typeStr) ? "电视剧" : "电影";
+        metaSb.append(typeLabel);
+        if (infoRes.item != null && infoRes.item.mediaStream != null
+                && infoRes.item.mediaStream.resolutions != null
+                && !infoRes.item.mediaStream.resolutions.isEmpty()) {
+            metaSb.append("  /  ").append(infoRes.item.mediaStream.resolutions.get(0));
+        }
+        String vote = item.voteAverage;
+        if (vote != null && !vote.isEmpty() && !"0".equals(vote) && !"0.0".equals(vote)) {
+            metaSb.append("  /  ").append(vote).append(" 分");
+        }
+
+        TextView meta = new TextView(this);
+        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mLp.topMargin = dpToPx(10);
+        meta.setLayoutParams(mLp);
+        meta.setText(metaSb.toString());
+        meta.setTextColor(0xFFD3D8E0);
+        meta.setTextSize(isLandscape() ? 15 : 13);
+        info.addView(meta);
+
+        // 简介（最多 3 行）
+        String overview = infoRes.item != null && infoRes.item.overview != null
+                ? infoRes.item.overview : item.overview;
+        if (overview != null && !overview.isEmpty()) {
+            TextView ov = new TextView(this);
+            LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            oLp.topMargin = dpToPx(10);
+            oLp.rightMargin = dpToPx(isLandscape() ? 420 : 0);
+            ov.setLayoutParams(oLp);
+            ov.setText(overview);
+            ov.setTextColor(0xFFB9C0CB);
+            ov.setTextSize(isLandscape() ? 14 : 13);
+            ov.setLineSpacing(dpToPx(4), 1.1f);
+            ov.setMaxLines(3);
+            ov.setEllipsize(TextUtils.TruncateAt.END);
+            info.addView(ov);
+        }
+
+        // 操作行：播放胶囊 + 搜索
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rLp.topMargin = dpToPx(18);
+        row.setLayoutParams(rLp);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        Button playBtn = new Button(this);
+        int ph = dpToPx(isLandscape() ? 52 : 46);
+        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ph);
+        pLp.rightMargin = dpToPx(12);
+        playBtn.setLayoutParams(pLp);
+        playBtn.setBackgroundResource(R.drawable.bg_play_pill);
+        playBtn.setPadding(dpToPx(26), 0, dpToPx(26), 0);
+        playBtn.setGravity(Gravity.CENTER);
         playBtn.setSingleLine(true);
         playBtn.setEllipsize(TextUtils.TruncateAt.END);
+        playBtn.setTextSize(isLandscape() ? 16 : 15);
+        playBtn.setTextColor(0xFF10131A);
+        playBtn.setTypeface(Typeface.DEFAULT_BOLD);
         if (pTs > 0) {
-            playBtn.setTextSize(isLandscape() ? 18 : 15);
-            playBtn.setText("▶  继续播放   " + shortDur(pTs) + " / " + shortDur(pDur));
+            playBtn.setText("▶  继续播放  " + shortDur(pTs) + " / " + shortDur(pDur));
+        } else if (epNum > 0) {
+            playBtn.setText("▶  第 " + epNum + " 集");
         } else {
-            playBtn.setTextSize(isLandscape() ? 20 : 17);
             playBtn.setText("▶  播放");
         }
-        // setText 之后重新断言一次，避免系统按钮默认色把字冲成灰色
-        playBtn.setTextColor(progressPct > 0 ? 0xFFFFFFFF : 0xFF111111);
-        playBtn.setTypeface(Typeface.DEFAULT_BOLD);
-
+        final String pGuid = item.guid;
+        final String pTitle = item.title;
+        final String pTV = infoRes.item != null && infoRes.item.tvTitle != null ? infoRes.item.tvTitle : "";
+        final String pPoster = item.poster;
+        final String pCat = item.getCategoryLabel();
+        final int pEp = item.episodeNumber;
+        final String pParentGuid = infoRes.parentGuid != null && !infoRes.parentGuid.isEmpty()
+                ? infoRes.parentGuid : item.parentGuid;
         playBtn.setOnClickListener(v -> {
             Object tag = playBtn.getTag();
             long finalDur = tag instanceof Long ? (Long) tag : pDur;
             launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, pTs, finalDur, pParentGuid);
         });
-        playFrame.addView(playBtn);
-        content.addView(playFrame);
+        row.addView(playBtn);
 
-        // Episode 类型 → 先加载季列表，点击某季后加载该季剧集
-        if (item.guid != null && !item.guid.isEmpty()) {
-            content.addView(makeSpacer(16));
-            // 扩展片源：直接点的可能是「集」而不是「季/文件夹」，season/list(集 guid) 会返回空，
-            // 这时用 play/info 里的 parentGuid 再试一次，避免「必须先播一遍才能看到集数」
-            String altGuid = null;
-            if (info != null && info.parentGuid != null && !info.parentGuid.isEmpty()
-                    && !info.parentGuid.equals(item.guid)) {
-                altGuid = info.parentGuid;
-            }
-            AppLog.d("Detail", "进入详情 item.guid=" + item.guid + " type=" + info.type
-                    + " info.guid=" + info.guid + " parentGuid=" + (info.parentGuid == null ? "null" : info.parentGuid)
-                    + " altGuid=" + altGuid);
-            loadSeasons(content, item.guid, item, playBtn, pTs, altGuid);
-        }
+        // 搜索：用片名再搜一次，方便找同名 / 相关条目
+        TextView btnSearch = new TextView(this);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ph, ph);
+        btnSearch.setLayoutParams(sLp);
+        btnSearch.setBackgroundResource(R.drawable.bg_top_btn);
+        btnSearch.setGravity(Gravity.CENTER);
+        btnSearch.setFocusable(true);
+        btnSearch.setClickable(true);
+        btnSearch.setText("🔍");
+        btnSearch.setTextSize(isLandscape() ? 16 : 14);
+        final String searchFor = titleText;
+        btnSearch.setOnClickListener(v -> performSearch(searchFor));
+        row.addView(btnSearch);
 
+        info.addView(row);
+        return playBtn;
     }
+
 
     /** 加载剧集列表并按季分组 */
     private void loadEpisodes(final LinearLayout content, final String parentGuid, final PlayListItem item,
@@ -2987,16 +3079,32 @@ public class HomeActivity extends AppCompatActivity {
             loadEpisodesForSeason(seasonGuid, seasonNumber, original);
         };
 
+        showTopBar(false);
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        headRow.setPadding(sidePad(), dpToPx(16), sidePad(), dpToPx(6));
+        View backChip = makeBackChip(() -> {
+            if (savedDetailItem != null && savedDetailInfo != null) {
+                buildDetailPage(savedDetailItem, savedDetailInfo);
+            } else {
+                restoreOverview();
+            }
+        });
+        LinearLayout.LayoutParams bcLp = new LinearLayout.LayoutParams(dpToPx(40), dpToPx(40));
+        bcLp.rightMargin = dpToPx(14);
+        headRow.addView(backChip, bcLp);
+
         TextView h = new TextView(this);
         h.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 78));
-        h.setGravity(Gravity.CENTER);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        h.setPadding(0, 0, 0, 0);
         h.setText("第 " + seasonNumber + " 季");
         h.setTextColor(getResources().getColor(R.color.text_primary));
-        h.setTextSize(21);
+        h.setTextSize(isLandscape() ? 22 : 19);
         h.setTypeface(Typeface.DEFAULT_BOLD);
-        page.addView(h);
-        page.addView(makeSpacer(8));
+        headRow.addView(h);
+        page.addView(headRow);
 
         final String folderGuid = original != null ? original.guid : null;
         List<PlayListItem> cached = episodesCache.get(seasonGuid);
@@ -3097,11 +3205,38 @@ public class HomeActivity extends AppCompatActivity {
     private void renderEpisodeBatch(final LinearLayout page, final List<PlayListItem> eps,
                                     final int from, final PlayListItem original) {
         int to = Math.min(from + 30, eps.size());
-        for (int i = from; i < to; i++) {
-            PlayListItem ep = eps.get(i);
-            page.addView(makeEpisodeItem(ep, original != null && ep.guid != null
-                    && ep.guid.equals(original.guid)));
-            page.addView(makeSpacer(8));
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int cols = isLandscape() ? 3 : 2;
+        int gap = dpToPx(isLandscape() ? 16 : 10);
+        int cardW = (screenW - sidePad() * 2 - gap * (cols - 1)) / cols;
+        int thumbH = cardW * 9 / 16;
+
+        for (int i = from; i < to; i += cols) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setPadding(0, 0, 0, dpToPx(isLandscape() ? 16 : 10));
+            int inRow = Math.min(cols, to - i);
+            for (int c = 0; c < cols; c++) {
+                if (c < inRow) {
+                    PlayListItem ep = eps.get(i + c);
+                    View card = makeEpisodeCard(ep, original != null && ep.guid != null
+                            && ep.guid.equals(original.guid), cardW, thumbH);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                            cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.rightMargin = gap;
+                    card.setLayoutParams(lp);
+                    row.addView(card);
+                } else {
+                    View sp = new View(this);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1);
+                    lp.rightMargin = gap;
+                    sp.setLayoutParams(lp);
+                    row.addView(sp);
+                }
+            }
+            page.addView(row);
         }
         if (from == 0) focusCurrentEpisode(page, original != null ? original.guid : null);
         if (to < eps.size()) {
@@ -3221,14 +3356,7 @@ public class HomeActivity extends AppCompatActivity {
         container.post(new Runnable() {
             @Override
             public void run() {
-                View target = null;
-                for (int i = 0; i < container.getChildCount(); i++) {
-                    View v = container.getChildAt(i);
-                    if (v.getTag() instanceof String && ("ep_" + currentGuid).equals(v.getTag())) {
-                        target = v;
-                        break;
-                    }
-                }
+                View target = findViewByTag(container, "ep_" + currentGuid);
                 if (target == null) return;
                 int y = target.getTop() + container.getTop() - dpToPx(96);
                 if (y < 0) y = 0;
@@ -3249,12 +3377,145 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
+    /** 按 tag 递归找视图 */
+    private View findViewByTag(ViewGroup parent, String tag) {
+        if (parent == null) return null;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View v = parent.getChildAt(i);
+            if (tag.equals(v.getTag())) return v;
+            if (v instanceof ViewGroup) {
+                View inner = findViewByTag((ViewGroup) v, tag);
+                if (inner != null) return inner;
+            }
+        }
+        return null;
+    }
+
     /** 把秒数压成 37:07，详情页按钮放得下 */
     private String shortDur(long sec) {
         if (sec <= 0) return "0:00";
         long m = sec / 60;
         long ss = sec % 60;
         return m + ":" + (ss < 10 ? "0" : "") + ss;
+    }
+
+    /** 选集卡：16:9 缩略图 + 角标 + 片名 + 简介/时长（官方版式） */
+    private View makeEpisodeCard(PlayListItem ep, boolean isCurrent, int cardW, int thumbH) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setFocusable(true);
+        wrap.setClickable(true);
+        wrap.setBackgroundResource(R.drawable.bg_media_card);
+        wrap.setPadding(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(4));
+        wrap.setTag("ep_" + (ep.guid == null ? "" : ep.guid));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(col, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout thumb = new FrameLayout(this);
+        col.addView(thumb, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, thumbH));
+
+        RoundedImageView iv = new RoundedImageView(this);
+        iv.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackgroundColor(getResources().getColor(R.color.hero_bg));
+        iv.setCornerRadius(8);
+        String url = makePosterUrl(ep.poster, 480);
+        if (url != null) iv.setTag(url);
+        thumb.addView(iv);
+
+        // 当前集：描边高亮
+        if (isCurrent) {
+            View hl = new View(this);
+            hl.setBackgroundResource(R.drawable.bg_card_focus_ring);
+            hl.setAlpha(0.85f);
+            thumb.addView(hl, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        // 4K 角标
+        String res = null;
+        if (ep.mediaStream != null && ep.mediaStream.resolutions != null
+                && !ep.mediaStream.resolutions.isEmpty()) res = ep.mediaStream.resolutions.get(0);
+        if (res != null && (res.toUpperCase().contains("4K") || res.toUpperCase().contains("2160"))) {
+            TextView q = new TextView(this);
+            q.setText("4K");
+            q.setTextSize(9);
+            q.setTypeface(Typeface.DEFAULT_BOLD);
+            q.setTextColor(0xFF10131A);
+            q.setBackgroundResource(R.drawable.bg_badge_light);
+            q.setPadding(dpToPx(5), dpToPx(1), dpToPx(5), dpToPx(1));
+            FrameLayout.LayoutParams qlp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            qlp.rightMargin = dpToPx(6);
+            qlp.bottomMargin = dpToPx(6);
+            qlp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+            thumb.addView(q, qlp);
+        }
+
+        // 已看进度
+        if (ep.ts > 0 && ep.duration > 0) {
+            int pct = (int) Math.max(0, Math.min(100, ep.ts * 100 / ep.duration));
+            View line = new View(this);
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+            gd.setColor(getResources().getColor(R.color.progress_fill));
+            line.setBackgroundDrawable(gd);
+            FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(
+                    Math.max(dpToPx(2), cardW * pct / 100), dpToPx(3), Gravity.BOTTOM | Gravity.LEFT);
+            llp.leftMargin = dpToPx(2);
+            llp.bottomMargin = dpToPx(2);
+            thumb.addView(line, llp);
+        }
+
+        TextView title = new TextView(this);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dpToPx(8);
+        title.setLayoutParams(tlp);
+        StringBuilder tt = new StringBuilder();
+        if (ep.episodeNumber > 0) tt.append(ep.episodeNumber).append(". ");
+        tt.append(ep.title != null ? ep.title : "未知");
+        title.setText(tt.toString());
+        title.setTextSize(isLandscape() ? 13 : 12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(isCurrent ? 0xFFFF6B72 : 0xFFFFFFFF);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(title);
+
+        TextView desc = new TextView(this);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = dpToPx(2);
+        desc.setLayoutParams(dlp);
+        String d = ep.overview != null && !ep.overview.isEmpty() ? ep.overview
+                : (ep.duration > 0 ? formatDuration(ep.duration) : "");
+        desc.setText(d);
+        desc.setTextSize(isLandscape() ? 11 : 10);
+        desc.setTextColor(0xFF8A93A6);
+        desc.setMaxLines(2);
+        desc.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(desc);
+
+        View ring = UiKit.focusRing(this);
+        wrap.addView(ring, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        final String eg = ep.guid;
+        final String et = ep.title;
+        final String eTV = ep.tvTitle != null ? ep.tvTitle : "";
+        final int eEp = ep.episodeNumber;
+        final String epPo = ep.poster;
+        final String epCa = ep.getCategoryLabel();
+        final long epTs = ep.ts > 0 ? ep.ts : 0;
+        final long epDu = ep.duration;
+        final String epPG = ep.parentGuid;
+        wrap.setOnClickListener(v -> launchPlayer(eg, et, eTV, eEp, epPo, epCa, epTs, epDu, epPG));
+        UiKit.bindCardFocus(wrap, ring, 1.04f);
+        return wrap;
     }
 
     private View makeEpisodeItem(PlayListItem ep, boolean isCurrent) {

@@ -1,13 +1,13 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
-  "changelog": "1. 首页按官方版式重做：去掉底部「影视 / 媒体库 / 设置」三个标签，改成一屏向下滚动的单页\n2. 顶栏右侧新增四个入口：搜索、刷新、账号（点开是账号管理）、设置，最右是时钟\n3. 继续播放改成横排 16:9 卡片，电视上一屏五部，缩略图底部带进度条，下方显示片名与集数\n4. 媒体库改成横向封面墙（末尾是电视直播入口），原来那一页的空白卡片和悬浮搜索框一并去掉\n5. 搜索改成独立结果页，结果直接铺成海报墙，返回即回首页\n6. 设置改成整屏浮层，右上角齿轮进入，左上角返回",
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.4/FnOSTV_v1.0.4.apk",
+  "changelog": "1. 媒体库列表页按官方重做：顶部「媒体库｜库名 共 N 项」，右侧排序与布局（4/6/8 列）\n2. 列表海报加上评分角标、4K 角标，下方显示片名与「共 N 集 · 年份」\n3. 详情页改成主视觉大图铺底 + 信息压在图上：标题、年份/类型/分辨率/评分、三行简介、白色播放胶囊 + 搜索，左上角返回\n4. 选集页改成三列 16:9 卡片：集号 + 片名 + 简介/时长 + 4K 角标 + 已看进度\n5. 播放器控制条重做：底部渐变压暗、白色主播放按钮、其余统一胶囊按钮、聚焦白描边\n6. 详情 / 选集 / 列表这类二级页面自动隐藏顶栏，返回即回首页",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.4/FnOSTV_v1.0.4.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.4/FnOSTV_v1.0.4.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.4/FnOSTV_v1.0.4.apk"
   ],
-  "sha256": "850bde366332b1fe94714828d3ab9822994b052eeb4c062bc0323ed271b840ed"
+  "sha256": "bb9be9ca1f45a794653d52003bdb70a79a2cbe707d626071d8c5e978bda91a80"
 }
