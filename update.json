@@ -1,14 +1,13 @@
 {
   "versionCode": 1,
   "versionName": "1.0.0",
-  "apkUrl": "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
   "changelog": "1. 图标改为飞牛官方图形 + 深空黑底（方案 A）\n2. 应用名「飞牛影视 TV」，包名 com.ryon718.fnostv\n3. 在线更新与反馈指向本项目仓库\n4. 修复上下选择时焦点滚动卡顿",
   "forceUpdate": false,
   "apkUrls": [
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
     "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
     "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
-    "https://ghproxy.net/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk"
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk"
   ],
   "sha256": "b0901cfaa4175b3a52ce3e1a7009ed7822e84039c806d7700c4cc2c45d0c241d"
 }
