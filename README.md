@@ -91,6 +91,13 @@ public static final String BRANCH = "main";
 2. `./gradlew assembleRelease`
 3. 把 APK 传到 Releases，tag 用 `v<versionName>`
 4. 更新根目录 `update.json`（`versionCode` 必须大于线上版本，`sha256` 用 APK 实际值）
+5. 刷新 jsDelivr 缓存，否则客户端可能几小时内读不到新版本：
+
+   ```bash
+   curl "https://purge.jsdelivr.net/gh/Ryon718/fnos-tv-client@main/update.json"
+   ```
+
+   `apkUrls` 建议国内镜像在前（`ghfast.top` / `gh-proxy.com`），GitHub 直链在国内多数网络不可达，只作兜底。
 
 `update.json` 格式：
 
