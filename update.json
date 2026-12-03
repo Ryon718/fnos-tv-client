@@ -1,13 +1,13 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
-  "changelog": "1. 应用图标换成官方风格：飞牛蓝渐变卡片 + 纯白图形，电视桌面上不再是一个飘着的小蓝块\n2. 首页顶栏换成官方构图的横幅标识（飞牛蓝图形 + 官方「飞牛影视」字标）\n3. 修复登录页 HTTP 模式下同时冒出两组账号密码框的问题\n4. 横屏时手机扫码区常驻在右侧，竖屏自动收成弹窗\n5. 焦点居中动画更顺滑，上下切行不再顿挫",
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
+  "changelog": "1. 首页按官方版式重做：去掉底部「影视 / 媒体库 / 设置」三个标签，改成一屏向下滚动的单页\n2. 顶栏右侧新增四个入口：搜索、刷新、账号（点开是账号管理）、设置，最右是时钟\n3. 继续播放改成横排 16:9 卡片，电视上一屏五部，缩略图底部带进度条，下方显示片名与集数\n4. 媒体库改成横向封面墙（末尾是电视直播入口），原来那一页的空白卡片和悬浮搜索框一并去掉\n5. 搜索改成独立结果页，结果直接铺成海报墙，返回即回首页\n6. 设置改成整屏浮层，右上角齿轮进入，左上角返回",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.3/FnOSTV_v1.0.3.apk"
   ],
-  "sha256": "ccb35182be18068a30dba47906653f0e598dc7c987ec97c1413af8881c766f3d"
+  "sha256": "c815af13e68ba63074f258dcac4c4f432f81e2bd10efb83e3ace4ac52757a48e"
 }

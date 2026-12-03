@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 账号胶囊：白底深字（同官方），聚焦时描一圈品牌蓝 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="#FFFFFFFF" />
+            <stroke
+                android:width="2dp"
+                android:color="#FF4FB2F7" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <solid android:color="#F2FFFFFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</selector>
