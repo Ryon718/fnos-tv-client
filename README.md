@@ -1,0 +1,134 @@
+# 飞牛影视 TV（fnos-tv-client）
+
+飞牛 fnOS 影视的第三方 Android TV 客户端，在 [tianlmm/fnos_tv_danmu](https://github.com/tianlmm/fnos_tv_danmu) 基础上二次开发。
+
+保留原项目的播放器、弹幕、在线扩展与登录协议，重做了界面与登录体验，并补上了直播的台标与节目单。
+
+> 本项目为第三方客户端，与飞牛官方无关。
+
+## 下载
+
+从 [Releases](https://github.com/Ryon718/fnos-tv-client/releases/latest) 下载最新 APK。
+
+App 内「设置 → 检查更新」会从本仓库根目录的 `update.json` 自动检测新版本。
+
+## 相比原版的改动
+
+**登录**
+- 局域网自动发现：枚举本机网段、并发探测 5666 端口，用 `/v/api/v1/sys/version` 校验是否飞牛服务，抓首页 `<title>` 作设备名
+- 手机扫码输入：电视端内嵌 HTTP 服务 + 二维码，手机同 WiFi 填完自动回填并登录（一次性 token，30 分钟过期）
+- 遥控器不用再一格一格敲账号密码
+
+**界面**
+- 影院风深色：纯黑画布、灰阶层次、单一红色强调
+- 首页主视觉、媒体库封面墙、继续观看（一屏两部、焦点驱动平移）
+- 遥控器焦点居中：焦点落到哪个卡片，页面平滑滚到屏幕中央
+- 详情页、剧集列表重做；去掉多余的「外观」设置
+
+**直播**
+- 频道卡片显示台标、当前节目、进度条、下一档
+- 长按 OK 看全天节目单，「正在播」高亮并自动定位
+- 台标与节目单来自公开 EPG 服务，按频道名归一化匹配（自动剥离 FHD / 4K / 高清等前缀）
+- 取不到时降级为文字徽标，不会出现裂图
+
+## 安装
+
+1. 下载 APK；
+2. 电视 / 手机允许「安装未知来源应用」；
+3. 打开 App，服务器填 `http://<你的NAS地址>:5666`，账号密码用**飞牛影视的账号**（不是 fnOS 系统账号）；
+4. 弹幕服务器默认按 NAS 地址推算为 `:9321`，未部署 danmu-api 时可在设置里改成自己的地址。
+
+> 本版包名 `com.ryon718.fnostv`、签名自签，与原版不一致，**升级前需先卸载旧版**。
+
+## 环境要求
+
+| 项 | 要求 |
+|---|---|
+| 系统 | Android 4.4（API 19）及以上 |
+| 服务端 | 飞牛影视（trim.media）已安装并启用 |
+| 在线资源（可选） | [fnmedia-ext](https://github.com/yujian0815/fnmedia-ext) 影视在线扩展 |
+| 弹幕（可选） | [danmu_api](https://github.com/huangxd-/danmu_api)，默认端口 9321 |
+
+## 构建
+
+需要 JDK 17 与 Android SDK（compileSdk 34、build-tools 34.0.0）。
+
+```bash
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+export JAVA_HOME=/path/to/jdk17
+./gradlew assembleRelease
+```
+
+产物在 `app/build/outputs/apk/release/`。
+
+**签名**：仓库不含私钥。release 构建读取根目录的 `keystore.properties`：
+
+```properties
+storeFile=your-release.jks
+storePassword=******
+keyAlias=your_alias
+keyPassword=******
+```
+
+没有这个文件时构建回退到 debug 签名。请自行用 `keytool` 生成并**离线备份**——丢了就无法覆盖升级。
+
+## 配置
+
+对外链接集中在 `app/src/main/java/com/fntv/app/AppConfig.java`：
+
+```java
+public static final String APP_NAME = "飞牛影视 TV";
+public static final String GITHUB_OWNER = "Ryon718";
+public static final String GITHUB_REPO = "fnos-tv-client";
+public static final String BRANCH = "main";
+```
+
+改仓库只动这一处，更新与反馈地址都会跟着变。
+
+## 发版
+
+1. 改 `app/build.gradle` 里的 `versionCode` / `versionName`
+2. `./gradlew assembleRelease`
+3. 把 APK 传到 Releases，tag 用 `v<versionName>`
+4. 更新根目录 `update.json`（`versionCode` 必须大于线上版本，`sha256` 用 APK 实际值）
+
+`update.json` 格式：
+
+```json
+{
+  "versionCode": 98,
+  "versionName": "3.0.0",
+  "apkUrl": "https://github.com/Ryon718/fnos-tv-client/releases/download/v3.0.0/FnOSTV_v3.0.0.apk",
+  "changelog": "更新内容",
+  "forceUpdate": false,
+  "apkUrls": ["..."],
+  "sha256": "..."
+}
+```
+
+客户端按 jsDelivr → fastly → raw 三级回退拉取，因为 `raw.githubusercontent.com` 在国内经常不可达。
+
+## 版本历史
+
+- **1.0.0** 首个版本。基于上游 v1.6.6 的完整重构：
+  - 图标：飞牛影视官方图形（胶片格 + 牛头播放键），深空黑底
+  - 登录：局域网自动扫描、手机扫码远程输入
+  - 界面：影院风深色、焦点平滑居中、媒体库封面墙、继续观看一屏两部
+  - 直播：台标、当前节目、全天节目单
+  - 自有签名与包名 `com.ryon718.fnostv`，更新与反馈指向本仓库
+
+## 致谢
+
+- [**tianlmm/fnos_tv_danmu**](https://github.com/tianlmm/fnos_tv_danmu) — 上游项目
+- [**rgcaafe/fnos_tv_danmu**](https://github.com/rgcaafe/fnos_tv_danmu) — 更早的上游
+- [**fntv-electron**](https://github.com/QiaoKes/fntv-electron) — 飞牛影视 API 接口逻辑参考
+- [**fnmedia-ext**](https://github.com/yujian0815/fnmedia-ext) — 影视在线扩展
+- [**Danmu API**](https://github.com/huangxd-/danmu_api) — 弹幕数据服务
+- **ExoPlayer** — 播放器
+
+## 声明
+
+本项目为第三方客户端，与飞牛官方无关。在线资源来自用户自行配置的扩展与接口，
+本项目不提供、不存储、不分发任何影视内容，请自行确保合法使用。
+
+License：[GPL-3.0](LICENSE)。本项目是上游项目的衍生作品，原始版权归原作者所有。
