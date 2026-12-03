@@ -56,7 +56,7 @@ public class HomeActivity extends AppCompatActivity {
     private LinearLayout libTabRow;
     private HorizontalScrollView libTabScroll;
     private FocusScrollView homeScroll;
-    private TextView tvHomeClock, tvHomeTitle;
+    private TextView tvHomeClock;
 
     // 媒体库浏览排序状态
     private String currentBrowseGuid;
@@ -166,7 +166,6 @@ public class HomeActivity extends AppCompatActivity {
         homeScroll = findViewById(R.id.homeScroll);
         setupFocusCenter();
         tvHomeClock = findViewById(R.id.tvHomeClock);
-        tvHomeTitle = findViewById(R.id.tvHomeTitle);
         TextView btnHomeSearch = findViewById(R.id.btnHomeSearch);
         if (btnHomeSearch != null) btnHomeSearch.setOnClickListener(v -> showSearchDialog());
         TextView btnHomeRefresh = findViewById(R.id.btnHomeRefresh);

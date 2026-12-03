@@ -1,13 +1,13 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
-  "changelog": "1. 图标改为飞牛官方图形 + 深空黑底（方案 A）\n2. 应用名「飞牛影视 TV」，包名 com.ryon718.fnostv\n3. 在线更新与反馈指向本项目仓库\n4. 修复上下选择时焦点滚动卡顿",
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
+  "changelog": "1. 应用图标换成官方风格：飞牛蓝渐变卡片 + 纯白图形，电视桌面上不再是一个飘着的小蓝块\n2. 首页顶栏换成官方构图的横幅标识（飞牛蓝图形 + 官方「飞牛影视」字标）\n3. 修复登录页 HTTP 模式下同时冒出两组账号密码框的问题\n4. 横屏时手机扫码区常驻在右侧，竖屏自动收成弹窗\n5. 焦点居中动画更顺滑，上下切行不再顿挫",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.0/FnOSTV_v1.0.0.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.2/FnOSTV_v1.0.2.apk"
   ],
-  "sha256": "b0901cfaa4175b3a52ce3e1a7009ed7822e84039c806d7700c4cc2c45d0c241d"
+  "sha256": "ccb35182be18068a30dba47906653f0e598dc7c987ec97c1413af8881c766f3d"
 }
