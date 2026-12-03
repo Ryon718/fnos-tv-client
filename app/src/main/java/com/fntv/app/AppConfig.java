@@ -44,16 +44,22 @@ public final class AppConfig {
 
     /**
      * update.json 的候选地址，按优先级尝试。
-     * 前两个走免费 CDN（国内访问 raw.githubusercontent 经常被墙），最后才回源。
+     *
+     * jsDelivr 的「分支 → 提交」解析结果会缓存十几个小时，purge 也未必立刻生效，
+     * 所以第二、三位放两个国内的 raw 镜像：它们每次都回源，能立刻拿到最新 manifest。
+     * 客户端会取所有源里 versionCode 最大的那份，谁新用谁。
      */
     public static String[] updateUrls() {
         if (!hasRepo()) return new String[0];
         String path = GITHUB_OWNER + "/" + GITHUB_REPO + "@" + BRANCH + "/update.json";
+        String raw = "https://raw.githubusercontent.com/" + GITHUB_OWNER + "/" + GITHUB_REPO
+                + "/" + BRANCH + "/update.json";
         return new String[]{
                 "https://cdn.jsdelivr.net/gh/" + path,
+                "https://ghfast.top/" + raw,
+                "https://gh-proxy.com/" + raw,
                 "https://fastly.jsdelivr.net/gh/" + path,
-                "https://raw.githubusercontent.com/" + GITHUB_OWNER + "/" + GITHUB_REPO
-                        + "/" + BRANCH + "/update.json"
+                raw
         };
     }
 
