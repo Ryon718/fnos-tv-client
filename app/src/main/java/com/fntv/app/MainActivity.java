@@ -49,6 +49,9 @@ public class MainActivity extends AppCompatActivity {
     private EditText etFnidHost, etFnidUser, etFnidPass;
     private CheckBox cbRemember;
     private View httpBlock, fnidBlock;
+    private LinearLayout loginWrapper, loginColumn, qrPanel;
+    private ImageView ivQr;
+    private TextView tvQrUrl, tvQrTip, tvLoginHint;
     private TextView btnHttpMode, btnFnIdMode, btnScanLan, btnQrInput;
     private Button btnLogin;
     private SharedPreferences prefs;
@@ -85,13 +88,13 @@ public class MainActivity extends AppCompatActivity {
         density = getResources().getDisplayMetrics().density;
 
         bindViews();
-        applyCardWidth();
         setupModeSwitch();
         setupActions();
 
         isFnIdMode = "fnid".equals(prefs.getString("login_mode", ""));
         applyModeUi();
         loadInputs();
+        applyOrientationLayout();
 
         btnLogin.setOnClickListener(v -> doLogin());
 
@@ -117,28 +120,127 @@ public class MainActivity extends AppCompatActivity {
         btnScanLan = findViewById(R.id.btnScanLan);
         btnQrInput = findViewById(R.id.btnQrInput);
         btnLogin = findViewById(R.id.btnLogin);
+        loginWrapper = findViewById(R.id.loginWrapper);
+        loginColumn = findViewById(R.id.loginColumn);
+        qrPanel = findViewById(R.id.qrPanel);
+        ivQr = findViewById(R.id.ivQr);
+        tvQrUrl = findViewById(R.id.tvQrUrl);
+        tvQrTip = findViewById(R.id.tvQrTip);
+        tvLoginHint = findViewById(R.id.tvLoginHint);
 
         // 密码框默认隐藏明文，进页面时不弹软键盘
         etPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         etFnidPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
     }
 
-    /** 横屏（电视）时登录卡不要拉满整屏，居中一块更像正经 TV 应用 */
-    private void applyCardWidth() {
-        View card = findViewById(R.id.loginCard);
-        if (card == null) return;
+    // ==================== 横竖屏布局 ====================
+
+    /**
+     * 竖屏：单栏，扫码走弹窗。
+     * 横屏：左表单 + 右常驻二维码面板，电视上不用再点按钮弹窗。
+     */
+    private void applyOrientationLayout() {
         boolean landscape = getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         int screenW = getResources().getDisplayMetrics().widthPixels;
-        int target;
+        int inner = screenW - dp(40);          // wrapper 左右 padding
+
         if (landscape) {
-            target = (int) Math.min(screenW * 0.46f, dp(660));
-        } else {
-            target = ViewGroup.LayoutParams.MATCH_PARENT;
+            loginWrapper.setOrientation(LinearLayout.HORIZONTAL);
+            loginWrapper.setGravity(Gravity.CENTER);
+
+            int gap = dp(26);
+            int qrW = (int) Math.min(inner * 0.40f, dp(320));
+            int colW = Math.min(inner - qrW - gap, dp(460));
+            if (colW < dp(300)) {              // 极窄横屏（手机）退回单栏
+                landscape = false;
+            } else {
+                ViewGroup.LayoutParams colLp = loginColumn.getLayoutParams();
+                colLp.width = colW;
+                loginColumn.setLayoutParams(colLp);
+
+                LinearLayout.LayoutParams qrLp = (LinearLayout.LayoutParams) qrPanel.getLayoutParams();
+                qrLp.width = qrW;
+                qrLp.leftMargin = gap;
+                qrPanel.setLayoutParams(qrLp);
+
+                int qrSide = qrW - dp(36) - dp(16);
+                ViewGroup.LayoutParams ilp = ivQr.getLayoutParams();
+                ilp.width = qrSide;
+                ilp.height = qrSide;
+                ivQr.setLayoutParams(ilp);
+
+                qrPanel.setVisibility(View.VISIBLE);
+                btnQrInput.setVisibility(View.GONE);
+                tvLoginHint.setVisibility(View.GONE);
+                startQrPanel(qrSide);
+            }
         }
-        ViewGroup.LayoutParams lp = card.getLayoutParams();
-        lp.width = target;
-        card.setLayoutParams(lp);
+
+        if (!landscape) {
+            loginWrapper.setOrientation(LinearLayout.VERTICAL);
+            loginWrapper.setGravity(Gravity.CENTER_HORIZONTAL);
+            ViewGroup.LayoutParams colLp = loginColumn.getLayoutParams();
+            colLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            loginColumn.setLayoutParams(colLp);
+            qrPanel.setVisibility(View.GONE);
+            btnQrInput.setVisibility(View.VISIBLE);
+            tvLoginHint.setVisibility(View.VISIBLE);
+            stopRemoteInput();
+        }
+
+        // 登录卡跟随列宽
+        View card = findViewById(R.id.loginCard);
+        if (card != null) {
+            ViewGroup.LayoutParams lp = card.getLayoutParams();
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            card.setLayoutParams(lp);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyOrientationLayout();
+    }
+
+    // ==================== 手机扫码服务 ====================
+
+    /** 确保手机输入服务在跑，返回手机可访问的地址；失败返回 null */
+    private String ensureRemoteInput() {
+        if (remoteInput != null) {
+            String u = remoteInput.buildUrl();
+            if (u != null) return u;
+        }
+        remoteInput = new RemoteInputServer();
+        int port = remoteInput.start(this, etHost.getText().toString().trim(),
+                (host, user, pass) -> runOnUiThread(() ->
+                        applyCredentialsFromPhone(host, user, pass)));
+        if (port < 0) {
+            remoteInput = null;
+            return null;
+        }
+        return remoteInput.buildUrl();
+    }
+
+    private void stopRemoteInput() {
+        if (remoteInput != null) {
+            remoteInput.stop();
+            remoteInput = null;
+        }
+    }
+
+    /** 把二维码画进横屏右侧面板 */
+    private void startQrPanel(int qrSide) {
+        String url = ensureRemoteInput();
+        if (url == null) {
+            ivQr.setImageDrawable(null);
+            tvQrUrl.setText("没检测到局域网地址，请确认电视已联网");
+            return;
+        }
+        AppLog.d(TAG, "常驻二维码: " + url);
+        ivQr.setImageBitmap(QrCodeUtil.encode(url, qrSide, 0xFF000000, 0xFFFFFFFF));
+        tvQrUrl.setText(url);
     }
 
     // ==================== 登录方式切换 ====================
@@ -158,7 +260,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void applyModeUi() {
         httpBlock.setVisibility(isFnIdMode ? View.GONE : View.VISIBLE);
-        fnidBlock.setVisibility(isFnIdMode ? View.GONE : View.VISIBLE);
+        fnidBlock.setVisibility(isFnIdMode ? View.VISIBLE : View.GONE);
         btnHttpMode.setSelected(!isFnIdMode);
         btnFnIdMode.setSelected(isFnIdMode);
         btnHttpMode.setTextColor(getResources().getColor(
@@ -365,25 +467,10 @@ public class MainActivity extends AppCompatActivity {
     // ==================== 手机扫码输入 ====================
 
     private void showQrDialog() {
-        if (remoteInput != null) {
-            remoteInput.stop();
-            remoteInput = null;
-        }
-        remoteInput = new RemoteInputServer();
-        int port = remoteInput.start(this, etHost.getText().toString().trim(),
-                (host, user, pass) -> runOnUiThread(() -> {
-                    applyCredentialsFromPhone(host, user, pass);
-                }));
-        if (port < 0) {
-            Toast.makeText(this, "手机输入服务启动失败，请重启应用后再试", Toast.LENGTH_LONG).show();
-            remoteInput = null;
-            return;
-        }
-        String url = remoteInput.buildUrl();
+        stopRemoteInput();
+        String url = ensureRemoteInput();
         if (url == null) {
-            Toast.makeText(this, "没检测到局域网地址，请确认电视已连上网络", Toast.LENGTH_LONG).show();
-            remoteInput.stop();
-            remoteInput = null;
+            Toast.makeText(this, "手机输入服务启动失败，请检查网络后重试", Toast.LENGTH_LONG).show();
             return;
         }
         AppLog.d(TAG, "扫码地址: " + url);
