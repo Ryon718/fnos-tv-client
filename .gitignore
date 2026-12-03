@@ -84,3 +84,7 @@ Desktop.ini
 # release signing (do not commit)
 keystore.properties
 *.jks
+
+# 构建/分析临时文件
+_settings_block.xml
+_home_mock.png
