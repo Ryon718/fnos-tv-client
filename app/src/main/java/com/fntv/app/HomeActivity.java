@@ -1213,8 +1213,9 @@ public class HomeActivity extends AppCompatActivity {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
-        wrap.setBackgroundResource(R.drawable.bg_media_card);
-        wrap.setPadding(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(4));
+        // 聚焦时整卡描一圈白框（圆角贴合海报），比在边缘叠一条细线干净
+        wrap.setBackgroundResource(R.drawable.bg_card_frame);
+        wrap.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(5));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1303,13 +1304,9 @@ public class HomeActivity extends AppCompatActivity {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(meta);
 
-        View ring = UiKit.focusRing(this);
-        wrap.addView(ring, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         wrap.setTag(item);
         wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
-        UiKit.bindCardFocus(wrap, ring, 1.05f);
+        UiKit.bindCardFocus(wrap, null, 1.05f);
         return wrap;
     }
 
@@ -2345,20 +2342,40 @@ public class HomeActivity extends AppCompatActivity {
 
     /** 顶栏/头部的小胶囊按钮 */
     private TextView chip(String text) {
+        return chip(text, 0xFFD6D9DF);
+    }
+
+    /**
+     * 小胶囊按钮。restingColor 是不聚焦时的字色（选中态传品牌蓝），
+     * 聚焦时底色变品牌蓝、字变白，避免白底白字。
+     */
+    private TextView chip(String text, int restingColor) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextSize(isLandscape() ? 13 : 12);
-        t.setTextColor(0xFFD6D9DF);
+        t.setTextSize(isLandscape() ? 14 : 12);
+        t.setTag(restingColor);
+        t.setTextColor(restingColor);
         t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+        t.setMinWidth(dpToPx(60));
         t.setBackgroundResource(R.drawable.bg_action_chip);
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnFocusChangeListener((v, f) -> {
-            ((TextView) v).setTextColor(f ? 0xFFFFFFFF : 0xFFD6D9DF);
+            Object tag = v.getTag();
+            int rest = tag instanceof Integer ? (Integer) tag : 0xFFD6D9DF;
+            ((TextView) v).setTextColor(f ? 0xFFFFFFFF : rest);
             v.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(120).start();
         });
         return t;
+    }
+
+    /** 改胶囊「选中」字色（标签存在 tag 里，失焦后也能恢复正确颜色） */
+    private void setChipRestColor(TextView c, int color) {
+        c.setTag(color);
+        if (!c.isFocused()) c.setTextColor(color);
     }
 
     // 列表分段渲染游标：一次只铺 BROWSE_PAGE 项，避免整库几千条一次性建成视图
@@ -2822,8 +2839,9 @@ public class HomeActivity extends AppCompatActivity {
         if (!focusEpisodes) return;
         View target = null;
         if (detailJumpRow != null && detailJumpRow.getChildCount() > 0) {
-            target = detailJumpRow.getChildAt(0);
-        } else if (detailEpGrid != null) {
+            target = findFirstFocusable(detailJumpRow);
+        }
+        if (target == null && detailEpGrid != null) {
             target = findFirstFocusable(detailEpGrid);
         }
         if (target != null) target.requestFocus();
@@ -3086,8 +3104,8 @@ public class HomeActivity extends AppCompatActivity {
         seasonRow.setVisibility(View.GONE);
 
         final LinearLayout jumpRow = new LinearLayout(this);
-        jumpRow.setOrientation(LinearLayout.HORIZONTAL);
-        jumpRow.setPadding(0, 0, 0, dpToPx(12));
+        jumpRow.setOrientation(LinearLayout.VERTICAL);
+        jumpRow.setPadding(0, 0, 0, dpToPx(14));
         jumpRow.setVisibility(View.GONE);
         detailJumpRow = jumpRow;
 
@@ -3121,20 +3139,20 @@ public class HomeActivity extends AppCompatActivity {
                     for (int i = 0; i < seasons.size(); i++) {
                         final PlayListItem season = seasons.get(i);
                         int sn = season.seasonNumber > 0 ? season.seasonNumber : (i + 1);
-                        final TextView c = chip("第 " + sn + " 季");
+                        final TextView c = chip("第 " + sn + " 季",
+                                i == 0 ? 0xFF4FB2F7 : 0xFFD6D9DF);
                         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(38));
                         clp.rightMargin = dpToPx(10);
                         c.setLayoutParams(clp);
                         chips.add(c);
                         c.setOnClickListener(v -> {
-                            for (TextView o : chips) o.setTextColor(0xFFD6D9DF);
-                            c.setTextColor(0xFF4FB2F7);
+                            for (TextView o : chips) setChipRestColor(o, 0xFFD6D9DF);
+                            setChipRestColor(c, 0xFF4FB2F7);
                             loadEpisodesWithFallback(grid, season.guid, item.guid, item);
                         });
                         seasonRow.addView(c);
                     }
-                    chips.get(0).setTextColor(0xFF4FB2F7);
                 }
                 loadEpisodesWithFallback(grid, seasons.get(0).guid, item.guid, item);
             }
@@ -3258,28 +3276,42 @@ public class HomeActivity extends AppCompatActivity {
         renderEpisodePage(grid, eps, page, series);
     }
 
-    /** 每 20 集一个跳转框：1-20 / 21-40 …，当前档高亮 */
+    /** 每 20 集一个跳转框：1-20 / 21-40 …，一排最多 8 个，多了折到下一排 */
     private void buildJumpChips(final LinearLayout jumpRow, final LinearLayout grid,
                                 final List<PlayListItem> eps, final PlayListItem series,
                                 final int activePage) {
         jumpRow.removeAllViews();
         int pages = (eps.size() + EPISODE_PAGE - 1) / EPISODE_PAGE;
+        int perRow = isLandscape() ? 8 : 4;
+        int chipW = dpToPx(isLandscape() ? 96 : 78);
+        int rowGap = dpToPx(isLandscape() ? 10 : 8);
+
+        LinearLayout row = null;
         for (int p = 0; p < pages; p++) {
             final int page = p;
+            if (p % perRow == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (p > 0) rlp.topMargin = rowGap;
+                row.setLayoutParams(rlp);
+                jumpRow.addView(row);
+            }
             int fromNo = p * EPISODE_PAGE + 1;
             int toNo = Math.min(eps.size(), (p + 1) * EPISODE_PAGE);
-            TextView c = chip(fromNo + "-" + toNo);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(38));
+            TextView c = chip(fromNo + "-" + toNo,
+                    page == activePage ? 0xFF4FB2F7 : 0xFFD6D9DF);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(chipW, dpToPx(38));
             clp.rightMargin = dpToPx(10);
             c.setLayoutParams(clp);
-            c.setTextColor(page == activePage ? 0xFF4FB2F7 : 0xFFD6D9DF);
             c.setOnClickListener(v -> {
                 buildJumpChips(jumpRow, grid, eps, series, page);
                 renderEpisodePage(grid, eps, page, series);
-                if (jumpRow.getChildCount() > page) jumpRow.getChildAt(page).requestFocus();
+                View first = findFirstFocusable(jumpRow);
+                if (first != null) first.requestFocus();
             });
-            jumpRow.addView(c);
+            if (row != null) row.addView(c);
         }
     }
 

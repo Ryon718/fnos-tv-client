@@ -1,13 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.6/FnOSTV_v1.0.6.apk",
-  "changelog": "1. 修复电视被当成竖屏排版的问题：选集原来只排两列，现在正常三列\n2. 详情页「继续播放 / 小海报」这一块现在可以被选中，先选中它，下面的选集与集卡片才展开\n3. 选集新增每 20 集一档的跳转框（1-20 / 21-40 …），点一下直接跳档，并自动落在正在看的那一档\n4. 修复集卡片没有缩略图：现在会加载集截图，没有截图就用剧海报压暗并显示集号\n5. 集卡片简介收成一行，不再挤成一片",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.7/FnOSTV_v1.0.7.apk",
+  "changelog": "1. 媒体库列表页选中效果重做：整张卡描一圈白色圆角外框，不再是边缘一条细线\n2. 修复选集跳转框选中后整块变白、文字看不见：选中改为品牌蓝底 + 白字\n3. 跳转框排版优化：等宽、强制单行（201-202 不再折行），一排 8 个、超出自动换到下一排",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.6/FnOSTV_v1.0.6.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.6/FnOSTV_v1.0.6.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.6/FnOSTV_v1.0.6.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.7/FnOSTV_v1.0.7.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.7/FnOSTV_v1.0.7.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.7/FnOSTV_v1.0.7.apk"
   ],
-  "sha256": "cd78782b02f03543e9d8f4de75587aeebdc8aa56486df91404661a42fd81a03a"
+  "sha256": "a9ca87d6781c6481d3ddc9323a8afeb42e845c86465558e042e50213bfb89ffd"
 }

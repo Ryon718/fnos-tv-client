@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 通用小胶囊：静止为半透明，聚焦为品牌蓝底 + 白描边（整块变白会让浅色文字看不见） -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#FFFFFFFF" />
-            <corners android:radius="4dp" />
+            <solid android:color="#FF2E6BE6" />
+            <stroke android:width="2dp" android:color="#FFFFFFFF" />
+            <corners android:radius="8dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#14FFFFFF" />
-            <corners android:radius="4dp" />
+            <corners android:radius="8dp" />
             <stroke android:width="1dp" android:color="#40FFFFFF" />
         </shape>
     </item>
