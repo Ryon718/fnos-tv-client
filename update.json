@@ -1,13 +1,13 @@
 {
-  "versionCode": 38,
-  "versionName": "1.1.34",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
-  "changelog": "1. 设置 → 关于新增「开源许可 · 源码与许可证」：GPL-3.0 说明、上游项目与版权、第三方组件、源码地址\n2. GPL-3.0 许可证全文与 NOTICE 随安装包内置，离线可查\n3. 仓库补充 NOTICE 与 README 声明（上游版权、修改声明、商标与免责）",
+  "versionCode": 39,
+  "versionName": "1.1.35",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.35/FnOSTV_v1.1.35.apk",
+  "changelog": "1. 修复播完最后一小段进度丢失：结尾（STATE_ENDED）也会写入终态进度，「继续观看」不再停在 9x%\n2. 播完或剩 30 秒时上报「已看」，剧集列表的已看标记与继续观看列表恢复正常\n3. README 补充真机截图",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.35/FnOSTV_v1.1.35.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.35/FnOSTV_v1.1.35.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.35/FnOSTV_v1.1.35.apk"
   ],
-  "sha256": "1201d0fe29640075f7aeadc19fb9e6d5931398757305300a159f51e2d1bbc7a2"
+  "sha256": "8c5e43535f298d485e1133214a948df077cf594792090b26cf51332d47abacdc"
 }

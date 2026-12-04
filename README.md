@@ -10,6 +10,19 @@
 
 > 本项目为第三方客户端，与飞牛官方无关。
 
+## 截图
+
+<p align="center">
+  <img src="docs/screenshots/tv-home.jpg" width="820" alt="电视端首页"><br>
+  <sub>电视端：主视觉 + 继续播放 + 媒体库封面墙</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-home.jpg" width="260" alt="手机端首页">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/login.jpg" width="520" alt="登录页">
+</p>
+
 ## 下载
 
 从 [Releases](https://github.com/Ryon718/fnos-tv-client/releases/latest) 下载最新 APK。
@@ -129,6 +142,7 @@ public static final String BRANCH = "main";
 - 配置同步：电视端出二维码，手机扫码填地址（含节目单数据源），MoviePilot 地址可自动探测
 - 竖屏顶栏适配（设置不再被挤出屏幕）、账号收进图标、电视桌面改为整块横幅 banner
 - 移动端剧集详情页默认展开选集
+- 播放收尾修正：播完写入终态进度（不再停在 9x%），并补上报「已看」标记
 - 「设置 → 关于」新增开源许可入口，GPL-3.0 全文与 NOTICE 随安装包内置
 
 以下为早期版本的详细记录：

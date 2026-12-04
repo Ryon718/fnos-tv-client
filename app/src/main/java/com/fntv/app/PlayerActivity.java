@@ -82,6 +82,7 @@ public class PlayerActivity extends AppCompatActivity {
     private Runnable seekCommitR;
     private long pendingSeekMs = -1;
     private String savedPlaybackUrl = null; // 当前播放地址（用于硬解失败后切软解重试）
+    private boolean watchedReported = false; // 本集是否已上报「已看」，避免重复请求
     private String customQualityRes = "";   // 非原画时的分辨率
     private int customQualityBitrate = 0;   // 非原画时的码率
     private String customPlayLink = "";     // 非原画时的 play_link
@@ -249,6 +250,7 @@ public class PlayerActivity extends AppCompatActivity {
             @Override public void onSwitchEpisode(String guid, String title) {
                 introSkipped = false;
                 outroSkipped = false;
+                watchedReported = false;
                 itemGuid = guid;
                 itemTitle = title;
                 mediaGuid = null;
@@ -602,9 +604,7 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                 } else if (s == Player.STATE_ENDED) {
                     Log.d(TAG, "STATE_ENDED hasNext=" + (episodeManager != null && episodeManager.hasNext()));
-                    if (episodeManager != null && episodeManager.hasNext()) {
-                        episodeManager.playNext();
-                    }
+                    finishEpisode();
                 } else {
                     stopSave();
                     if (danmuManager != null) danmuManager.onPlayerPause();
@@ -878,7 +878,7 @@ public class PlayerActivity extends AppCompatActivity {
                     if (firstReady) { showCtrl(true); firstReady = false; }
                     setPlayPauseIcon(player.isPlaying());
                 } else if (s == Player.STATE_ENDED) {
-                    if (episodeManager != null && episodeManager.hasNext()) episodeManager.playNext();
+                    finishEpisode();
                 }
             }
             int retryCount = 0;
@@ -1429,9 +1429,16 @@ public class PlayerActivity extends AppCompatActivity {
     };
 
     private void saveProgress() {
-        if (player == null || player.getPlaybackState() != Player.STATE_READY) return;
+        if (player == null) return;
+        int state = player.getPlaybackState();
+        // ENDED 也要落一次：否则最后一小段进度永远存不进服务端，
+        // 「继续观看」会一直停在 9x%，退出再进又从那里续播。
+        if (state != Player.STATE_READY && state != Player.STATE_ENDED) return;
         long p = player.getCurrentPosition(); if (p <= 0) return;
+        long playerDur = player.getDuration();
+        long durSec = itemDuration > 0 ? itemDuration : (playerDur > 0 ? playerDur / 1000 : 0);
         long ts = p / 1000;
+        if (state == Player.STATE_ENDED && durSec > 0) ts = durSec;
         Map<String, Object> r = new HashMap<>();
         r.put("item_guid", itemGuid); r.put("media_guid", mediaGuid);
         r.put("video_guid", videoGuid != null ? videoGuid : "");
@@ -1446,7 +1453,7 @@ public class PlayerActivity extends AppCompatActivity {
             r.put("resolution", !streamResolution.isEmpty() ? streamResolution : (resolution != null ? resolution : ""));
             r.put("bitrate", streamBitrate);
         }
-        r.put("ts", ts); r.put("duration", itemDuration > 0 ? itemDuration : player.getDuration()/1000);
+        r.put("ts", ts); r.put("duration", durSec);
         apiManager.setReferer(baseUrl + "/v/video/" + itemGuid + "?media_guid=" + mediaGuid);
         Log.d(TAG, "recordPlayStatus 请求: " + (r != null ? new com.google.gson.Gson().toJson(r) : "null"));
         apiManager.getApi().recordPlayStatus(r).enqueue(new retrofit2.Callback<ApiResponse<Object>>() {
@@ -1459,6 +1466,51 @@ public class PlayerActivity extends AppCompatActivity {
             }
             @Override public void onFailure(retrofit2.Call<ApiResponse<Object>> call, Throwable t) {
                 Log.e(TAG, "recordPlayStatus 失败: " + t.getMessage());
+            }
+        });
+        // 剩最后 30 秒就算看完；播到结尾时 finishEpisode 会再兜一次
+        if (durSec > 0 && ts >= durSec - 30) markWatched();
+    }
+
+    /** 播到结尾：先停掉轮询、落终态进度与「已看」，再切下一集 */
+    private void finishEpisode() {
+        stopSave();
+        saveProgress();
+        markWatched();
+        if (episodeManager != null && episodeManager.hasNext()) {
+            episodeManager.playNext();
+        }
+    }
+
+    /**
+     * 上报「已看」。fnOS 的 item/watched 是官方客户端的标记接口，不调用的话
+     * 剧集列表里的「已看」永远不出现，「继续观看」也会残留一条 9x% 的记录。
+     * 服务端会忽略多余字段，所以 item_guid / guid 一起发，兼容两种取值习惯。
+     */
+    private void markWatched() {
+        if (watchedReported || itemGuid == null || itemGuid.isEmpty()) return;
+        watchedReported = true;
+        long durSec = itemDuration;
+        if (durSec <= 0 && player != null) {
+            long pd = player.getDuration();
+            durSec = pd > 0 ? pd / 1000 : 0;
+        }
+        Map<String, Object> r = new HashMap<>();
+        r.put("item_guid", itemGuid);
+        r.put("guid", itemGuid);
+        r.put("media_guid", mediaGuid != null ? mediaGuid : "");
+        r.put("watched", 1);
+        r.put("ts", durSec);
+        r.put("duration", durSec);
+        apiManager.setReferer(baseUrl + "/v/video/" + itemGuid + "?media_guid=" + (mediaGuid != null ? mediaGuid : ""));
+        Log.d(TAG, "item/watched 请求: " + new com.google.gson.Gson().toJson(r));
+        apiManager.getApi().setWatched(r).enqueue(new retrofit2.Callback<ApiResponse<Object>>() {
+            @Override public void onResponse(retrofit2.Call<ApiResponse<Object>> call, retrofit2.Response<ApiResponse<Object>> response) {
+                Log.d(TAG, "item/watched 响应: HTTP " + response.code() + " body="
+                        + (response.body() != null ? new com.google.gson.Gson().toJson(response.body()) : "null"));
+            }
+            @Override public void onFailure(retrofit2.Call<ApiResponse<Object>> call, Throwable t) {
+                Log.e(TAG, "item/watched 失败: " + t.getMessage());
             }
         });
     }
