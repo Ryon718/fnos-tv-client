@@ -39,13 +39,24 @@ public class HomeActivity extends AppCompatActivity {
     private TextView tvSettingUsername, tvSettingServer, tvDecoderValue, tvDanmuUrl;
     private Button btnLogout, btnFeedback, btnExportLog;
     private UpdateManager updateManager;
-    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime, rlBackdrop;
-    private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue;
+    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime, rlBackdrop, rlBackdropRotate;
+    private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue, tvBackdropRotateValue;
     /** 全局海报背景层（设置里可关） */
     private PosterBackdrop posterBackdrop;
     /** 当前主视觉对应的条目，用来在开关切换时重放背景 */
     private PlayListItem lastBackdropItem;
     private static final String PREF_BACKDROP = "bg_poster";
+    private static final String PREF_BACKDROP_ROTATE = "bg_poster_rotate";
+    /** 背景轮换候选池（去重、限量），以及当前轮到的位置 */
+    private final java.util.List<PlayListItem> backdropPool = new java.util.ArrayList<>();
+    private int backdropIndex = 0;
+    private final android.os.Handler bgHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable bgTick = new Runnable() {
+        @Override public void run() {
+            rotateBackdrop();
+            scheduleBackdropRotation();
+        }
+    };
 
     private final List<MediaDbItem> mediaLibraries = new ArrayList<>();
     /** 媒体库条目数（/mediadb/sum），用于媒体库列表右侧显示数量 */
@@ -102,6 +113,19 @@ public class HomeActivity extends AppCompatActivity {
             loadAllPreviews();
             loadLiveChannels();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        bgHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onPause() {
+        // 退到后台就别再每 15 秒下一张图了
+        bgHandler.removeCallbacksAndMessages(null);
+        super.onPause();
     }
 
     @Override
@@ -184,6 +208,8 @@ public class HomeActivity extends AppCompatActivity {
 
         rlBackdrop = findViewById(R.id.rlBackdrop);
         tvBackdropValue = findViewById(R.id.tvBackdropValue);
+        rlBackdropRotate = findViewById(R.id.rlBackdropRotate);
+        tvBackdropRotateValue = findViewById(R.id.tvBackdropRotateValue);
         posterBackdrop = findViewById(R.id.posterBackdrop);
         if (posterBackdrop != null) {
             posterBackdrop.bindClient(apiManager != null ? apiManager.getClient() : null);
@@ -204,6 +230,7 @@ public class HomeActivity extends AppCompatActivity {
 
     protected void onResume() {
         super.onResume();
+        if (posterBackdrop != null && backdropEnabled()) scheduleBackdropRotation();
         if (savedDetailItem != null) {
             buildDetailPage(savedDetailItem, savedDetailInfo);
         } else if (!mediaLibraries.isEmpty() && overviewBuilt && showingOverview) {
@@ -685,8 +712,12 @@ public class HomeActivity extends AppCompatActivity {
         if (items != null && !items.isEmpty()) {
             if (previewCache.size() > 40) previewCache.clear();
             previewCache.put(libGuid, items);
-            // 首屏还没铺主视觉时，先用第一个库的第一张海报顶上，避免背景一直是纯黑
-            if (lastBackdropItem == null) applyBackdropFor(items.get(0));
+            // 每个库先取两张进背景候选池
+            for (int i = 0; i < Math.min(2, items.size()); i++) addToBackdropPool(items.get(i));
+            // 首屏还没有背景时，先用这个库的第一张顶上，避免一直是纯黑
+            if (lastBackdropItem == null) {
+                restartBackdropRotation();
+            }
         }
         for (int i = 0; i < moviesContainer.getChildCount(); i++) {
             View v = moviesContainer.getChildAt(i);
@@ -2008,8 +2039,9 @@ public class HomeActivity extends AppCompatActivity {
                     // 右边界：按右键留在原地，不跑到页码/底部 tab
                     plays[0][perPage - 1].setNextFocusRightId(plays[0][perPage - 1].getId());
                 }
-                // 全局背景跟着当前这一屏主视觉走
-                applyBackdropFor(items.get(Math.min(start[0], items.size() - 1)));
+                // 主视觉的条目也进背景候选池；池子空了就立刻起一轮
+                for (PlayListItem it : items) addToBackdropPool(it);
+                if (lastBackdropItem == null) restartBackdropRotation();
             }
         };
         renderRef[0].run();
@@ -3912,6 +3944,74 @@ public class HomeActivity extends AppCompatActivity {
         return !"0".equals(prefs.getString(PREF_BACKDROP, "1"));
     }
 
+    private String rotateLabel() {
+        int sec = backdropRotateSeconds();
+        if (sec <= 0) return "不轮换";
+        return sec == 15 ? "15 秒（默认）" : sec + " 秒";
+    }
+
+    private void showRotateDialog() {
+        final int[] values = {10, 15, 30, 60, 0};
+        final String[] labels = {"10 秒", "15 秒（默认）", "30 秒", "60 秒", "不轮换"};
+        int cur = 1;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == backdropRotateSeconds()) cur = i;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("海报轮换间隔")
+                .setSingleChoiceItems(labels, cur, (d, which) -> {
+                    prefs.edit().putString(PREF_BACKDROP_ROTATE, String.valueOf(values[which])).apply();
+                    if (tvBackdropRotateValue != null) tvBackdropRotateValue.setText(rotateLabel());
+                    backdropIndex = 0;
+                    restartBackdropRotation();
+                    d.dismiss();
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    /** 轮换间隔（秒），0 = 不轮换，默认 15 秒 */
+    private int backdropRotateSeconds() {
+        try {
+            return Integer.parseInt(prefs.getString(PREF_BACKDROP_ROTATE, "15"));
+        } catch (Exception e) {
+            return 15;
+        }
+    }
+
+    /** 往候选池里加一条（按 guid 去重，最多 12 条，够轮换一轮） */
+    private void addToBackdropPool(PlayListItem item) {
+        if (item == null || item.guid == null) return;
+        if (backdropPool.size() >= 12) return;
+        for (PlayListItem p : backdropPool) {
+            if (item.guid.equals(p.guid)) return;
+        }
+        backdropPool.add(item);
+    }
+
+    /** 切下一张背景 */
+    private void rotateBackdrop() {
+        if (!backdropEnabled() || backdropPool.isEmpty()) return;
+        PlayListItem item = backdropPool.get(backdropIndex % backdropPool.size());
+        backdropIndex++;
+        applyBackdropFor(item);
+    }
+
+    private void scheduleBackdropRotation() {
+        bgHandler.removeCallbacks(bgTick);
+        int sec = backdropRotateSeconds();
+        if (!backdropEnabled() || sec <= 0) return;
+        bgHandler.postDelayed(bgTick, sec * 1000L);
+    }
+
+    /** 重新开始轮换：立刻换一张，然后按设置的间隔继续 */
+    private void restartBackdropRotation() {
+        bgHandler.removeCallbacks(bgTick);
+        if (!backdropEnabled()) return;
+        if (!backdropPool.isEmpty()) rotateBackdrop();
+        scheduleBackdropRotation();
+    }
+
     /** 接口给的 16:9 背景大图路径（媒体库元数据里就有，有则优先用，构图比竖版海报好得多） */
     private final java.util.Map<String, String> backdropPathCache = new java.util.HashMap<>();
     private final java.util.Set<String> backdropPathLoading = new java.util.HashSet<>();
@@ -3974,10 +4074,11 @@ public class HomeActivity extends AppCompatActivity {
             posterBackdrop.setEnabledState(on);
             posterBackdrop.setVisibility(on ? View.VISIBLE : View.GONE);
         }
-        if (on && lastBackdropItem != null) {
-            // 重新打开时立刻补上图，不用等下一次换主视觉
-            String url = makePosterUrl(heroPosterPath(lastBackdropItem), 640);
-            if (url != null && posterBackdrop != null) posterBackdrop.showPoster(url);
+        if (on) {
+            backdropIndex = 0;
+            restartBackdropRotation();   // 立刻补一张，然后按间隔继续
+        } else {
+            bgHandler.removeCallbacks(bgTick);
         }
         Toast.makeText(this, on ? "海报背景：开启" : "海报背景：关闭", Toast.LENGTH_SHORT).show();
     }
@@ -3988,9 +4089,11 @@ public class HomeActivity extends AppCompatActivity {
         tvDecoderValue.setText("hardware".equals(d) ? "硬解" : "软解");
         rlDecoderSetting.setOnClickListener(v -> toggleDecoder());
 
-        // 外观：海报背景开关
+        // 外观：海报背景开关 + 轮换间隔
         if (tvBackdropValue != null) tvBackdropValue.setText(backdropEnabled() ? "开启" : "关闭");
         if (rlBackdrop != null) rlBackdrop.setOnClickListener(v -> toggleBackdrop());
+        if (tvBackdropRotateValue != null) tvBackdropRotateValue.setText(rotateLabel());
+        if (rlBackdropRotate != null) rlBackdropRotate.setOnClickListener(v -> showRotateDialog());
 
         // 弹幕服务器
         String danmuUrl = prefs.getString("danmu_url", "");

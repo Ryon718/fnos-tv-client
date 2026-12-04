@@ -55,6 +55,15 @@ public class PosterBackdrop extends FrameLayout {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
 
+    /** 已算好的模糊图（按 URL 缓存），轮换回到同一张时直接复用，不再下载 */
+    private final android.util.LruCache<String, Bitmap> done =
+            new android.util.LruCache<String, Bitmap>(6) {
+                @Override
+                protected int sizeOf(String key, Bitmap b) {
+                    return b.getByteCount();
+                }
+            };
+
     private OkHttpClient client;
     private String currentUrl;
     /** 递增令牌：只有最后一次请求的结果会上屏，防止连续切图时旧图覆盖新图 */
@@ -111,6 +120,13 @@ public class PosterBackdrop extends FrameLayout {
         if (url.equals(currentUrl)) return;
         currentUrl = url;
         final int myToken = ++token;
+
+        Bitmap hit = done.get(url);
+        if (hit != null && !hit.isRecycled()) {
+            apply(hit);
+            return;
+        }
+
         final OkHttpClient c = client;
 
         pool.execute(() -> {
@@ -139,16 +155,14 @@ public class PosterBackdrop extends FrameLayout {
                 out = BlurUtil.blur(small, BLUR_R, BLUR_PASSES);
                 if (out != small) small.recycle();
 
+                if (out != null) done.put(url, out);
                 saveForLogin(out);
             } catch (Throwable ignored) {
             }
             final Bitmap bmp = out;
             if (bmp == null) return;
             ui.post(() -> {
-                if (myToken != token || !enabled) {
-                    bmp.recycle();
-                    return;
-                }
+                if (myToken != token || !enabled) return;   // 交给缓存回收，别在别处还在用时 recycle
                 apply(bmp);
             });
         });
