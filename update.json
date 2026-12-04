@@ -1,13 +1,13 @@
 {
-  "versionCode": 18,
-  "versionName": "1.1.17",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.17/FnOSTV_v1.1.17.apk",
-  "changelog": "1. 选中动效重做：封面轻微推近（5%）+ 描边从内向外「扣上」并淡入，190ms 缓出\n2. 卡片尺寸依然不变，动效全部发生在卡片内部，所以不会再出现边框被裁\n3. 阴影抬升也改成过渡，不再「啪」一下冒出来",
+  "versionCode": 19,
+  "versionName": "1.1.18",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.18/FnOSTV_v1.1.18.apk",
+  "changelog": "1. 新增电视横幅（android:banner）：桌面会把应用显示成整块蓝色横幅卡片，不再是「白底小图标」\n2. 横幅为品牌蓝渐变 + 白色图形 + 飞牛影视字标，与官方飞牛 TV 的样式一致\n3. 补上 touchscreen / leanback 特性声明，电视桌面归类更准确",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.17/FnOSTV_v1.1.17.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.17/FnOSTV_v1.1.17.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.17/FnOSTV_v1.1.17.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.18/FnOSTV_v1.1.18.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.18/FnOSTV_v1.1.18.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.18/FnOSTV_v1.1.18.apk"
   ],
-  "sha256": "a3adc46c9c749594550e4713c124935b488c0d6cf8e1c15f824145f7b30c505f"
+  "sha256": "99b147f970533d3826934d58689190a6ac414abb2d5af7e502bb9a248ec6eb1e"
 }

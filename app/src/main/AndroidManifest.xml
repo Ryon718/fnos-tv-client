@@ -6,11 +6,16 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- 电视应用：不依赖触摸屏；leanback 声明便于桌面把它归到「电视应用」 -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
     <application
         android:allowBackup="true"
         android:name="androidx.multidex.MultiDexApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:banner="@drawable/app_banner"
         android:label="@string/app_name"
         android:theme="@style/Theme.FntvApp"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -18,6 +23,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:banner="@drawable/app_banner"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden"
