@@ -39,10 +39,11 @@ public class PlayerActivity extends AppCompatActivity {
     private long lastErrToastMs = 0;
     private TextView tvBuffering, tvTime, infoText;
     private SeekBar seekBar;
-    private Button btnPlayPause, btnRewind, btnForward, btnSpeed, btnRatio, btnInfo, btnCloseInfo, btnEpisodeList, btnNextEp, btnBack, btnDanmu, btnHdrToggle, btnQuality, btnMore;
+    private ImageButton btnPlayPause;
+    private Button btnRewind, btnForward, btnSpeed, btnRatio, btnInfo, btnCloseInfo, btnEpisodeList, btnNextEp, btnBack, btnDanmu, btnHdrToggle, btnQuality;
     private ImageView btnLock;
     private TextView tvTitle, tvDanmuStatus, tvDanmuMatch, tvSpeedHint, infoTextAudio, infoTextExtra;
-    private Button btnCloudMode, btnBrightness, btnSkip;
+    private Button btnCloudMode, btnSkip;
     private boolean introSkipped = false, outroSkipped = false;
     private float speedBeforeLongPress = 1.0f;
     private DanmuView danmuView;
@@ -135,7 +136,6 @@ public class PlayerActivity extends AppCompatActivity {
         tvTime = findViewById(R.id.tvTime);
         seekBar = findViewById(R.id.seekBar);
         btnPlayPause = findViewById(R.id.btnPlayPause);
-        btnMore = findViewById(R.id.btnMore);
         btnRewind = findViewById(R.id.btnRewind);
         btnForward = findViewById(R.id.btnForward);
         btnSpeed = findViewById(R.id.btnSpeed);
@@ -330,7 +330,6 @@ public class PlayerActivity extends AppCompatActivity {
         }
         btnBack.setOnClickListener(v -> { restoreOrientation(); finish(); });
         btnDanmu.setOnClickListener(v -> danmuManager.showSettings());
-        btnMore.setOnClickListener(v -> showMoreDialog());
         btnLock.setOnClickListener(v -> {
             isLocked = !isLocked;
             btnLock.setImageResource(isLocked ? R.drawable.ic_lock : R.drawable.ic_unlock);
@@ -345,17 +344,11 @@ public class PlayerActivity extends AppCompatActivity {
             }
         });
         btnCloseInfo.setOnClickListener(v -> toggleInfo());
-        btnBrightness = findViewById(R.id.btnBrightness);
-        if (btnBrightness != null) {
-            btnBrightness.setOnClickListener(v -> showBrightnessDialog());
-        }
         btnSkip = findViewById(R.id.btnSkip);
         if (btnSkip != null) {
             btnSkip.setOnClickListener(v -> showIntroOutroDialog());
         }
-        // 应用保存的亮度和 HDR 设置
-        int savedBright = getSharedPreferences("fntv_prefs", MODE_PRIVATE).getInt("video_brightness", 100);
-        if (savedBright != 100) applyBrightness(savedBright);
+        // 应用保存的 HDR 设置
         applyHdrMode();
         btnEpisodeList.setOnClickListener(v -> episodeManager.showPicker());
         btnNextEp.setOnClickListener(v -> episodeManager.playNext());
@@ -957,28 +950,7 @@ public class PlayerActivity extends AppCompatActivity {
     /** 播放/暂停改成图标按钮（不再切换文字） */
     private void setPlayPauseIcon(boolean playing) {
         if (btnPlayPause == null) return;
-        btnPlayPause.setCompoundDrawablesWithIntrinsicBounds(
-                0, playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play, 0, 0);
-    }
-
-    /** 更多：把不常用的比例、片头尾、HDR 收进来 */
-    private void showMoreDialog() {
-        String ratio = ratioIdx >= 0 && ratioIdx < RATIO_LABELS.length ? RATIO_LABELS[ratioIdx] : "自适应";
-        boolean hdrOn = getSharedPreferences("fntv_prefs", MODE_PRIVATE).getBoolean("hdr_enabled", false);
-        String[] items = {
-                "画面比例：" + ratio,
-                "片头尾设置",
-                "HDR：" + (hdrOn ? "开" : "关")
-        };
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("更多设置")
-                .setItems(items, (d, which) -> {
-                    if (which == 0) cycleRatio();
-                    else if (which == 1) showIntroOutroDialog();
-                    else if (which == 2) toggleHdr();
-                })
-                .setNegativeButton("关闭", null)
-                .show();
+        btnPlayPause.setImageResource(playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play);
     }
 
     private void cycleSpeed() {
@@ -1121,44 +1093,6 @@ public class PlayerActivity extends AppCompatActivity {
         });
     }
 
-    private void showBrightnessDialog() {
-        SharedPreferences p = getSharedPreferences("fntv_prefs", MODE_PRIVATE);
-        int brightness = p.getInt("video_brightness", 100);
-        if (brightness > 100) brightness = 100;
-        final android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
-        dialog.setContentView(R.layout.dialog_brightness);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xDD1A1A1A));
-
-        final TextView label = dialog.findViewById(R.id.dm_label);
-        final SeekBar sb = dialog.findViewById(R.id.dm_seekbar);
-        final Button cancel = dialog.findViewById(R.id.dm_cancel);
-        final Button ok = dialog.findViewById(R.id.dm_ok);
-        final Button reset = dialog.findViewById(R.id.dm_reset);
-
-        if (label != null) label.setText("亮度: " + (brightness - 100) + "%");
-        if (sb != null) {
-            sb.setMax(200);
-            sb.setProgress(brightness);
-            sb.setKeyProgressIncrement(5);
-            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(SeekBar seek, int val, boolean fromUser) {
-                    int adj = val - 100;
-                    if (label != null) label.setText("亮度: " + (adj > 0 ? "+" : "") + adj + "%");
-                    if (fromUser) applyBrightness(val);
-                }
-                @Override public void onStartTrackingTouch(SeekBar s) {}
-                @Override public void onStopTrackingTouch(SeekBar s) {}
-            });
-        }
-        if (reset != null) reset.setOnClickListener(v -> { if (sb != null) { sb.setProgress(100); applyBrightness(100); if (label != null) label.setText("亮度: 0%"); } });
-        if (cancel != null) cancel.setOnClickListener(v -> dialog.dismiss());
-        if (ok != null) ok.setOnClickListener(v -> {
-            if (sb != null) p.edit().putInt("video_brightness", sb.getProgress()).apply();
-            dialog.dismiss();
-        });
-        dialog.show();
-    }
-
     /** 切换 HDR 开关 */
     private void toggleHdr() {
         SharedPreferences prefs = getSharedPreferences("fntv_prefs", MODE_PRIVATE);
@@ -1218,19 +1152,6 @@ public class PlayerActivity extends AppCompatActivity {
         }
         String color = streamVColor == null ? "" : streamVColor;
         return !color.isEmpty() && (color.contains("bt2020") || color.contains("2020"));
-    }
-
-    /** 调节屏幕亮度（仅当前 Activity），val 0~200，100=系统默认 */
-    private void applyBrightness(int val) {
-        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
-        if (val == 100) {
-            lp.screenBrightness = -1f; // 恢复系统默认
-        } else {
-            float f = val / 100f;
-            f = Math.max(0.01f, Math.min(1.0f, f));
-            lp.screenBrightness = f;
-        }
-        getWindow().setAttributes(lp);
     }
 
     private void toggleInfo() {
@@ -1298,7 +1219,7 @@ public class PlayerActivity extends AppCompatActivity {
     private final Runnable hideC = () -> {
         // 焦点在控制器按钮上时推迟隐藏，infoPanel/顶栏/无焦点时正常隐藏
         if (controller.hasFocus() || btnDanmu.hasFocus() || btnLock.hasFocus()
-                || btnCloudMode.hasFocus() || btnBrightness.hasFocus() || btnSkip.hasFocus()
+                || btnCloudMode.hasFocus() || btnSkip.hasFocus()
                 || btnInfo.hasFocus() || btnBack.hasFocus()
                 || (btnHdrToggle != null && btnHdrToggle.hasFocus())
                 || (btnQuality != null && btnQuality.hasFocus())) {
@@ -1325,7 +1246,6 @@ public class PlayerActivity extends AppCompatActivity {
         btnDanmu.setOnFocusChangeListener(l);
         btnLock.setOnFocusChangeListener(l);
         btnCloudMode.setOnFocusChangeListener(l);
-        if (btnBrightness != null) btnBrightness.setOnFocusChangeListener(l);
         if (btnSkip != null) btnSkip.setOnFocusChangeListener(l);
         View btnAudioTrack = findViewById(R.id.btnAudioTrack);
         View btnSubtitleTrack = findViewById(R.id.btnSubtitleTrack);
@@ -1573,7 +1493,7 @@ public class PlayerActivity extends AppCompatActivity {
                 case KeyEvent.KEYCODE_BACK:
                     if (infoVis) { toggleInfo(); return true; }
                     // 有控件焦点 → 清掉，自动回退到 playerView
-                    if (controller.hasFocus() || btnDanmu.hasFocus() || btnLock.hasFocus() || btnCloudMode.hasFocus() || btnBrightness.hasFocus() || btnSkip.hasFocus() || topBar.hasFocus() || btnBack.hasFocus()) {
+                    if (controller.hasFocus() || btnDanmu.hasFocus() || btnLock.hasFocus() || btnCloudMode.hasFocus() || btnSkip.hasFocus() || topBar.hasFocus() || btnBack.hasFocus()) {
                         topBar.clearFocus();
                         controller.clearFocus();
                         btnDanmu.clearFocus();
@@ -1587,7 +1507,7 @@ public class PlayerActivity extends AppCompatActivity {
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                     if (seekBar.hasFocus() || btnRewind.hasFocus() || btnForward.hasFocus()
                             || btnSpeed.hasFocus() || btnRatio.hasFocus() || btnInfo.hasFocus()
-                            || btnEpisodeList.hasFocus() || btnNextEp.hasFocus() || btnBrightness.hasFocus() || btnSkip.hasFocus()) {
+                            || btnEpisodeList.hasFocus() || btnNextEp.hasFocus() || btnSkip.hasFocus()) {
                         return true;
                     }
                     togglePlay(); return true;
