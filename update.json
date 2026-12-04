@@ -1,13 +1,13 @@
 {
-  "versionCode": 26,
-  "versionName": "1.1.25",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.25/FnOSTV_v1.1.25.apk",
-  "changelog": "1. 背景清晰度大幅提升：背景图申请宽度 960 → 1920（等于 fnOS 刮削的原图，即 TMDB 的 1920×1080 横版图），主视觉 900 → 1280\n2. 基准图保留 1280px 宽，虚化拉到最低就是清晰画面；不再先把图缩到几百像素再放大\n3. 虚化改为进度条：设置 → 外观 → 背景虚化，0~100 连续可调，拖动时实时预览（不重新下载，只重算模糊）\n4. 修复调低虚化后切换背景可能复用已回收位图的问题",
+  "versionCode": 30,
+  "versionName": "1.1.26",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
+  "changelog": "1. 登录页背景改为等比裁切，横竖屏不再拉伸变形\n2. 新增「海报来源」设置：可选 fnOS 影视库，或用户自己填写地址的 MoviePilot 全屏海报墙插件\n3. 不填 MoviePilot 地址就默认抓媒体库海报，不预置任何第三方服务器地址\n4. MoviePilot 模式直连插件公开数据接口取 TMDB 背景大图，失败时自动退回影视库海报",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.25/FnOSTV_v1.1.25.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.25/FnOSTV_v1.1.25.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.25/FnOSTV_v1.1.25.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk"
   ],
-  "sha256": "1c1bfb07985ec42f9db3a02f363fd6fb69c9cc4c20c043048bebcb3b9449595f"
+  "sha256": "07d94af2696887269e59f05f2cbeb94fb3a4258f2f5be1b653add2327809c795"
 }

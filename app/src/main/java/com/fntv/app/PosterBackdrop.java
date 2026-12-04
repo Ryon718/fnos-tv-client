@@ -291,11 +291,43 @@ public class PosterBackdrop extends FrameLayout {
             if (!f.exists() || f.length() < 1024) return false;
             Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
             if (bmp == null) return false;
-            root.setBackgroundDrawable(new BitmapDrawable(root.getResources(), bmp));
+            // BitmapDrawable 默认 FILL 会把 16:9 背景按窗口比例硬拉，横屏/竖屏都会变形；
+            // 用自绘 Drawable 做 CENTER_CROP：等比放大到铺满，多出来的部分裁掉。
+            root.setBackgroundDrawable(new CenterCropDrawable(bmp));
             return true;
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** 等比铺满（CENTER_CROP）的背景 Drawable，横竖屏都不会把人物拉变形 */
+    private static class CenterCropDrawable extends android.graphics.drawable.Drawable {
+        private final Bitmap bitmap;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        CenterCropDrawable(Bitmap b) {
+            bitmap = b;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            if (b.isEmpty() || bitmap.isRecycled()) return;
+            float scale = Math.max((float) b.width() / bitmap.getWidth(),
+                    (float) b.height() / bitmap.getHeight());
+            float w = bitmap.getWidth() * scale;
+            float h = bitmap.getHeight() * scale;
+            float x = b.left + (b.width() - w) / 2f;
+            float y = b.top + (b.height() - h) / 2f;
+            canvas.drawBitmap(bitmap, null,
+                    new android.graphics.RectF(x, y, x + w, y + h), paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+        @Override public int getIntrinsicWidth() { return bitmap.getWidth(); }
+        @Override public int getIntrinsicHeight() { return bitmap.getHeight(); }
     }
 
     private static byte[] readAll(InputStream in) throws java.io.IOException {

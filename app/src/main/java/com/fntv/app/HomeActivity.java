@@ -40,9 +40,9 @@ public class HomeActivity extends AppCompatActivity {
     private Button btnLogout, btnFeedback, btnExportLog;
     private UpdateManager updateManager;
     private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime,
-            rlBackdrop, rlBackdropBlur, rlBackdropRotate;
+            rlBackdrop, rlBackdropBlur, rlBackdropRotate, rlBgSource, rlMpUrl;
     private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue,
-            tvBackdropBlurValue, tvBackdropRotateValue;
+            tvBackdropBlurValue, tvBackdropRotateValue, tvBgSourceValue, tvMpUrlValue;
     /** 全局海报背景层（设置里可关） */
     private PosterBackdrop posterBackdrop;
     /** 当前主视觉对应的条目，用来在开关切换时重放背景 */
@@ -50,6 +50,12 @@ public class HomeActivity extends AppCompatActivity {
     private static final String PREF_BACKDROP = "bg_poster";
     private static final String PREF_BACKDROP_ROTATE = "bg_poster_rotate";
     private static final String PREF_BACKDROP_BLUR = "bg_poster_blur";
+    private static final String PREF_BG_SOURCE = "bg_source";       // fn / mp
+    private static final String PREF_MP_URL = "mp_server_url";
+    /** MoviePilot 地址只由用户自己填写，默认不预置任何服务器地址 */
+    private static final String DEFAULT_MP_URL = "";
+    /** MoviePilot 登录壁纸（TMDB 原图）地址池 */
+    private final java.util.List<String> mpWallpapers = new java.util.ArrayList<>();
     /** 背景轮换候选池（去重、限量），以及当前轮到的位置 */
     private final java.util.List<PlayListItem> backdropPool = new java.util.ArrayList<>();
     private int backdropIndex = 0;
@@ -215,6 +221,10 @@ public class HomeActivity extends AppCompatActivity {
         tvBackdropBlurValue = findViewById(R.id.tvBackdropBlurValue);
         rlBackdropRotate = findViewById(R.id.rlBackdropRotate);
         tvBackdropRotateValue = findViewById(R.id.tvBackdropRotateValue);
+        rlBgSource = findViewById(R.id.rlBgSource);
+        tvBgSourceValue = findViewById(R.id.tvBgSourceValue);
+        rlMpUrl = findViewById(R.id.rlMpUrl);
+        tvMpUrlValue = findViewById(R.id.tvMpUrlValue);
         posterBackdrop = findViewById(R.id.posterBackdrop);
         if (posterBackdrop != null) {
             posterBackdrop.bindClient(apiManager != null ? apiManager.getClient() : null);
@@ -222,6 +232,7 @@ public class HomeActivity extends AppCompatActivity {
             posterBackdrop.setEnabledState(backdropEnabled());
             posterBackdrop.setVisibility(backdropEnabled() ? View.VISIBLE : View.GONE);
         }
+        if (useMoviePilotWallpapers()) loadMoviePilotWallpapers();
 
         TextView tvVersion = findViewById(R.id.tvVersionName);
         try {
@@ -4077,6 +4088,263 @@ public class HomeActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ==================== 海报来源：fnOS 影视库 / MoviePilot 壁纸 ====================
+
+    private boolean useMoviePilotWallpapers() {
+        return "mp".equals(prefs.getString(PREF_BG_SOURCE, "fn"));
+    }
+
+    private String mpBaseUrl() {
+        String u = prefs.getString(PREF_MP_URL, DEFAULT_MP_URL);
+        if (u == null) return "";
+        u = u.trim();
+        while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
+        return u;
+    }
+
+    private String bgSourceLabel() {
+        return useMoviePilotWallpapers() && !mpBaseUrl().isEmpty()
+                ? "MoviePilot 壁纸" : "fnOS 影视库";
+    }
+
+    private void showBgSourceDialog() {
+        final String[] labels = {"fnOS 影视库（默认）", "MoviePilot 全屏海报墙（TMDB 原图）"};
+        int cur = useMoviePilotWallpapers() ? 1 : 0;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("海报背景来源")
+                .setSingleChoiceItems(labels, cur, (d, which) -> {
+                    prefs.edit().putString(PREF_BG_SOURCE, which == 1 ? "mp" : "fn").apply();
+                    if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                    if (which == 1 && mpBaseUrl().isEmpty()) {
+                        d.dismiss();
+                        showMpUrlDialog();
+                        return;
+                    }
+                    if (which == 1) loadMoviePilotWallpapers();
+                    else {
+                        mpWallpapers.clear();
+                        backdropIndex = 0;
+                        restartBackdropRotation();
+                    }
+                    d.dismiss();
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void showMpUrlDialog() {
+        final EditText et = new EditText(this);
+        et.setSingleLine(true);
+        et.setHint("http://192.168.x.x:3000");
+        et.setText(mpBaseUrl());
+        et.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        int pad = dpToPx(16);
+        et.setPadding(pad, dpToPx(8), pad, dpToPx(8));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("MoviePilot 地址")
+                .setMessage("填 MoviePilot 的访问地址（含端口，不要带 /）。\n优先读取「全屏海报墙」插件的 TMDB 背景大图，失败时退回登录壁纸；无需账号密码。")
+                .setView(et)
+                .setPositiveButton("保存", (d, which) -> {
+                    String u = et.getText().toString().trim();
+                    while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
+                    prefs.edit().putString(PREF_MP_URL, u).apply();
+                    if (tvMpUrlValue != null) tvMpUrlValue.setText(u.isEmpty() ? "未设置" : u);
+                    if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                    if (u.isEmpty()) {
+                        // 没填地址就回到影视库，避免留一个不可用的来源
+                        prefs.edit().putString(PREF_BG_SOURCE, "fn").apply();
+                        if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                    } else {
+                        loadMoviePilotWallpapers();
+                    }
+                })
+                .setNegativeButton("取消", (d, which) -> {
+                    if (mpBaseUrl().isEmpty()) {
+                        prefs.edit().putString(PREF_BG_SOURCE, "fn").apply();
+                        if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                    }
+                })
+                .show();
+    }
+
+    /**
+     * 解析「全屏海报墙」公开数据接口：
+     * {"config":{"image_type":"backdrop"}, "items":[{"backdrop_path":"/api/v1/plugin/.../img?url=..."}]}
+     * 按 config.image_type 取图（通常 backdrop = TMDB 1920x1080 原图）。
+     */
+    private java.util.List<String> parsePluginWallData(String body, String base) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            org.json.JSONObject jo = new org.json.JSONObject(body);
+            String type = "backdrop";
+            org.json.JSONObject cfg = jo.optJSONObject("config");
+            if (cfg != null) {
+                String t = cfg.optString("image_type", "");
+                if ("poster".equals(t) || "logo".equals(t) || "backdrop".equals(t)) type = t;
+            }
+            org.json.JSONArray items = jo.optJSONArray("items");
+            if (items == null) return out;
+            for (int i = 0; i < items.length() && out.size() < 30; i++) {
+                org.json.JSONObject it = items.optJSONObject(i);
+                if (it == null) continue;
+                String path = null;
+                if ("poster".equals(type)) path = it.optString("poster_path", null);
+                if (path == null || path.isEmpty()) path = it.optString("backdrop_path", null);
+                if (path == null || path.isEmpty()) path = it.optString("poster_path", null);
+                if (path == null || path.trim().isEmpty()) continue;
+                path = path.trim();
+                if (path.startsWith("/")) path = base + path;
+                if (path.startsWith("http://") || path.startsWith("https://") && !out.contains(path)) {
+                    if (!out.contains(path)) out.add(path);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w("BgSource", "public-data 解析失败: " + t);
+        }
+        return out;
+    }
+
+    /**
+     * 从插件页（HTML）或接口（JSON）里抠出图片地址。插件页是给浏览器直接打开的全屏页，
+     * 返回的是 HTML，所以两种格式都兼容；地址支持绝对路径和以 / 开头的站内路径。
+     */
+    private java.util.List<String> parseWallpaperUrls(String body, String base) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (body == null || body.isEmpty()) return out;
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+
+        // 1) JSON：data / wallpapers / images 数组，元素可能是字符串或含 url/image/path 的对象
+        try {
+            org.json.JSONObject jo = new org.json.JSONObject(body);
+            org.json.JSONArray arr = jo.optJSONArray("data");
+            if (arr == null) arr = jo.optJSONArray("wallpapers");
+            if (arr == null) arr = jo.optJSONArray("images");
+            if (arr == null && jo.has("url")) arr = new org.json.JSONArray().put(jo);
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    Object o = arr.opt(i);
+                    String u = null;
+                    if (o instanceof String) u = (String) o;
+                    else if (o instanceof org.json.JSONObject) {
+                        org.json.JSONObject item = (org.json.JSONObject) o;
+                        u = item.optString("url", null);
+                        if (u == null || u.isEmpty()) u = item.optString("image", null);
+                        if (u == null || u.isEmpty()) u = item.optString("backdrop", null);
+                        if (u == null || u.isEmpty()) u = item.optString("path", null);
+                    }
+                    if (u != null && !u.trim().isEmpty()) seen.add(u.trim());
+                }
+            }
+        } catch (Throwable ignored) {
+            // 不是 JSON，走 HTML 解析
+        }
+
+        // 2) HTML：图片链接 / background-image / srcset 等
+        if (seen.isEmpty()) {
+            java.util.regex.Pattern p = java.util.regex.Pattern.compile(
+                    "(?:https?:)?//[^ \"'<>]+?[.](?:jpg|jpeg|png|webp)(?:[?][^ \"'<>]*)?",
+                    java.util.regex.Pattern.CASE_INSENSITIVE);
+            java.util.regex.Matcher m = p.matcher(body);
+            while (m.find() && seen.size() < 60) seen.add(m.group());
+            java.util.regex.Pattern p2 = java.util.regex.Pattern.compile(
+                    "/api/v1/(?:system/img|plugin/[^ \"'`<>]+)[^ \"'`<>]*",
+                    java.util.regex.Pattern.CASE_INSENSITIVE);
+            m = p2.matcher(body);
+            while (m.find() && seen.size() < 60) seen.add(m.group());
+        }
+
+        java.util.List<String> preferred = new java.util.ArrayList<>();
+        java.util.List<String> others = new java.util.ArrayList<>();
+        for (String u : seen) {
+            if (u.startsWith("//")) u = "http:" + u;
+            else if (u.startsWith("/")) u = base + u;
+            else if (!u.startsWith("http://") && !u.startsWith("https://")) continue;
+            String low = u.toLowerCase(java.util.Locale.US);
+            // 图标 / 小缩略图跳过，避免又拿回 500px 的糊图
+            if (low.contains("w500") || low.contains("w300") || low.contains("w780")
+                    || low.contains("logo") || low.contains("avatar") || low.contains("favicon")
+                    || low.contains("icon")) continue;
+            if (low.contains("image.tmdb.org") || low.contains("backdrop")
+                    || low.contains("/api/v1/system/img") || low.contains("wallpaper")) {
+                if (!preferred.contains(u)) preferred.add(u);
+            } else if (!others.contains(u)) {
+                others.add(u);
+            }
+        }
+        out.addAll(preferred);
+        for (String u : others) {
+            if (out.size() >= 30) break;
+            out.add(u);
+        }
+        if (out.size() > 30) return new java.util.ArrayList<>(out.subList(0, 30));
+        return out;
+    }
+
+    /**
+     * MoviePilot 登录页壁纸接口：GET /api/v1/login/wallpapers?count=50
+     * 返回 data: [图片地址...]，无需 token。取到后作为背景轮换池（TMDB 原图）。
+     */
+    private void loadMoviePilotWallpapers() {
+        final String base = mpBaseUrl();
+        if (base.isEmpty()) return;
+        // 优先用插件公开数据接口（TMDB 原图地址），再退回展示页 / 登录壁纸接口
+        final String[] urls = {
+                base + "/api/v1/plugin/FullScreenPosterWall/public-data",
+                base + "/api/v1/plugin/FullScreenPosterWall/lan-wall",
+                base + "/api/v1/plugin/FullScreenPosterWall/lam-wall",
+                base + "/api/v1/login/wallpapers?count=50"
+        };
+        okhttp3.OkHttpClient c = apiManager != null ? apiManager.getClient() : new okhttp3.OkHttpClient();
+        final java.util.List<String> got = new java.util.ArrayList<>();
+        c.newCall(new okhttp3.Request.Builder().url(urls[0]).build()).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onResponse(okhttp3.Call call, okhttp3.Response response) {
+                try {
+                    if (response.isSuccessful() && response.body() != null) {
+                        got.addAll(parsePluginWallData(response.body().string(), base));
+                    }
+                } catch (Throwable t) {
+                    Log.w("BgSource", "海报墙数据接口失败: " + t);
+                } finally {
+                    response.close();
+                }
+                for (int i = 1; i < urls.length && got.isEmpty(); i++) {
+                    try {
+                        okhttp3.Response r = c.newCall(new okhttp3.Request.Builder()
+                                .url(urls[i]).build()).execute();
+                        try {
+                            if (r.isSuccessful() && r.body() != null) {
+                                got.addAll(parseWallpaperUrls(r.body().string(), base));
+                            }
+                        } finally {
+                            r.close();
+                        }
+                    } catch (Throwable t) {
+                        Log.w("BgSource", "壁纸来源 " + i + " 失败: " + t);
+                    }
+                }
+                mpWallpapers.clear();
+                mpWallpapers.addAll(got);
+                runOnUiThread(() -> {
+                    if (!useMoviePilotWallpapers()) return;
+                    if (got.isEmpty()) {
+                        Toast.makeText(HomeActivity.this, "MoviePilot 壁纸不可用，暂用影视库海报", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(HomeActivity.this, "已载入 " + got.size() + " 张 MoviePilot 高清壁纸", Toast.LENGTH_SHORT).show();
+                        backdropIndex = 0;
+                        restartBackdropRotation();
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(okhttp3.Call call, java.io.IOException e) {
+                runOnUiThread(() -> Toast.makeText(HomeActivity.this,
+                        "连不上 MoviePilot，暂用影视库海报", Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
     /** 轮换间隔（秒），0 = 不轮换，默认 15 秒 */
     private int backdropRotateSeconds() {
         try {
@@ -4098,7 +4366,13 @@ public class HomeActivity extends AppCompatActivity {
 
     /** 切下一张背景 */
     private void rotateBackdrop() {
-        if (!backdropEnabled() || backdropPool.isEmpty()) return;
+        if (!backdropEnabled()) return;
+        if (useMoviePilotWallpapers() && !mpWallpapers.isEmpty()) {
+            posterBackdrop.showPoster(mpWallpapers.get(backdropIndex % mpWallpapers.size()));
+            backdropIndex++;
+            return;
+        }
+        if (backdropPool.isEmpty()) return;
         PlayListItem item = backdropPool.get(backdropIndex % backdropPool.size());
         backdropIndex++;
         applyBackdropFor(item);
@@ -4126,6 +4400,7 @@ public class HomeActivity extends AppCompatActivity {
     /** 把当前主视觉的图交给背景层（同图会自己跳过） */
     private void applyBackdropFor(PlayListItem item) {
         if (item == null) return;
+        if (useMoviePilotWallpapers() && !mpWallpapers.isEmpty()) return;
         lastBackdropItem = item;
         if (posterBackdrop == null || !backdropEnabled()) return;
 
@@ -4203,6 +4478,10 @@ public class HomeActivity extends AppCompatActivity {
         if (rlBackdropBlur != null) rlBackdropBlur.setOnClickListener(v -> showBlurDialog());
         if (tvBackdropRotateValue != null) tvBackdropRotateValue.setText(rotateLabel());
         if (rlBackdropRotate != null) rlBackdropRotate.setOnClickListener(v -> showRotateDialog());
+        if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+        if (rlBgSource != null) rlBgSource.setOnClickListener(v -> showBgSourceDialog());
+        if (tvMpUrlValue != null) tvMpUrlValue.setText(mpBaseUrl().isEmpty() ? "未设置" : mpBaseUrl());
+        if (rlMpUrl != null) rlMpUrl.setOnClickListener(v -> showMpUrlDialog());
 
         // 弹幕服务器
         String danmuUrl = prefs.getString("danmu_url", "");
