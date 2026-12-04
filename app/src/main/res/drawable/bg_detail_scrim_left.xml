@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 详情页左侧压暗：保证左栏文字在亮背景上也读得清 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#0007090E"
+        android:startColor="#E607090E"
+        android:type="linear" />
+</shape>

@@ -37,6 +37,9 @@ public class PlayInfoResponse {
         public String poster;
         public String posters;          // 海报路径
         public String backdrops;        // 背景大图路径
+        public String logo;             // 标题艺术字（官方详情页左上角那种）
+        @SerializedName("clear_logo")
+        public String clearLogo;
         @SerializedName("still_path")
         public String stillPath;        // 剧照
 

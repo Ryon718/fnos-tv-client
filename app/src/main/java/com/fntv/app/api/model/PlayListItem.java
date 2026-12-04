@@ -15,6 +15,12 @@ public class PlayListItem {
 
     public String poster;
 
+    /** 标题艺术字路径（部分媒体库会带，没带就退回文字标题） */
+    public String logo;
+
+    @com.google.gson.annotations.SerializedName("clear_logo")
+    public String clearLogo;
+
     @SerializedName("tv_title")
     public String tvTitle;
 

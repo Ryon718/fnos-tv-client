@@ -2708,7 +2708,7 @@ public class HomeActivity extends AppCompatActivity {
 
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int screenH = getResources().getDisplayMetrics().heightPixels;
-        int heroH = land ? (int) (screenH * 0.70f) : (int) (screenW * 0.66f);
+        int heroH = land ? (int) (screenH * 0.86f) : (int) (screenW * 1.02f);
 
         // 播放进度
         final long pTs = info.ts > 0 ? info.ts : (item.ts > 0 ? item.ts : 0);
@@ -2740,6 +2740,11 @@ public class HomeActivity extends AppCompatActivity {
         hero.addView(scrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        View scrimL = new View(this);
+        scrimL.setBackgroundResource(R.drawable.bg_detail_scrim_left);
+        hero.addView(scrimL, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         // 左上返回
         View back = makeBackChip(this::restoreOverview);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
@@ -2750,10 +2755,21 @@ public class HomeActivity extends AppCompatActivity {
 
         LinearLayout infoBox = new LinearLayout(this);
         infoBox.setOrientation(LinearLayout.VERTICAL);
-        hero.addView(infoBox, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        int infoW = land ? Math.min((int) (screenW * 0.46f), dpToPx(620))
+                : ViewGroup.LayoutParams.MATCH_PARENT;
+        FrameLayout.LayoutParams ibLp = new FrameLayout.LayoutParams(
+                infoW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+        ibLp.topMargin = (int) (heroH * (land ? 0.15f : 0.38f));
+        hero.addView(infoBox, ibLp);
 
-        Button playBtn = buildDetailInfo(infoBox, item, info, epTitle, series, epNum, pTs, pDur);
+        String posterUrl = makePosterUrl(heroPosterPath(item), 480);
+        String logoPath = info.item != null
+                ? (info.item.logo != null && !info.item.logo.isEmpty() ? info.item.logo : info.item.clearLogo)
+                : null;
+        String logoUrl = makePosterUrl(logoPath, 640);
+
+        Button playBtn = buildDetailInfo(infoBox, item, info, epTitle, series, epNum, pTs, pDur,
+                posterUrl, logoUrl);
         moviesContainer.addView(hero);
 
         // 剧集列表（季 → 集）
@@ -2778,22 +2794,36 @@ public class HomeActivity extends AppCompatActivity {
 
     /** 详情页信息区：标题 / 元信息 / 简介 / 播放按钮与次级操作 */
     private Button buildDetailInfo(LinearLayout info, PlayListItem item, PlayInfoResponse infoRes,
-                                   String epTitle, String series, int epNum, long pTs, long pDur) {
+                                   String epTitle, String series, int epNum, long pTs, long pDur,
+                                   String posterUrl, String logoUrl) {
         int pad = sidePad();
         info.setPadding(pad, dpToPx(10), pad, dpToPx(18));
 
         String titleText = epTitle == null ? "" : epTitle;
         if (!series.isEmpty()) titleText = series;
 
-        TextView title = new TextView(this);
-        title.setText(titleText);
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(isLandscape() ? 36 : 27);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setMaxLines(2);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setShadowLayer(dpToPx(8), 0, dpToPx(2), 0xAA000000);
-        info.addView(title);
+        // 有标题艺术字就用它（官方就是这种手写体 logo），没有退回文字标题
+        if (logoUrl != null) {
+            ImageView logo = new ImageView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(isLandscape() ? 84 : 62));
+            logo.setLayoutParams(lp);
+            logo.setAdjustViewBounds(true);
+            logo.setScaleType(ImageView.ScaleType.FIT_START);
+            logo.setTag(logoUrl);
+            SimpleImageLoader.load(logoUrl, logo, apiManager.getClient());
+            info.addView(logo);
+        } else {
+            TextView title = new TextView(this);
+            title.setText(titleText);
+            title.setTextColor(0xFFFFFFFF);
+            title.setTextSize(isLandscape() ? 36 : 27);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setMaxLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setShadowLayer(dpToPx(8), 0, dpToPx(2), 0xAA000000);
+            info.addView(title);
+        }
 
         // 元信息：年份 / 类型 / 分辨率 / 评分
         StringBuilder metaSb = new StringBuilder();
@@ -2830,7 +2860,7 @@ public class HomeActivity extends AppCompatActivity {
             LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             oLp.topMargin = dpToPx(10);
-            oLp.rightMargin = dpToPx(isLandscape() ? 420 : 0);
+            oLp.rightMargin = dpToPx(isLandscape() ? 40 : 0);
             ov.setLayoutParams(oLp);
             ov.setText(overview);
             ov.setTextColor(0xFFB9C0CB);
@@ -2901,285 +2931,210 @@ public class HomeActivity extends AppCompatActivity {
         row.addView(btnSearch);
 
         info.addView(row);
+
+        // 左下角小海报 + 「共 N 季 / 全 N 集」（官方详情页就是这个位置）
+        LinearLayout pRow = new LinearLayout(this);
+        LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        prLp.topMargin = dpToPx(20);
+        pRow.setLayoutParams(prLp);
+        pRow.setOrientation(LinearLayout.HORIZONTAL);
+        pRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        int pw = dpToPx(isLandscape() ? 84 : 72);
+        FrameLayout pWrap = new FrameLayout(this);
+        LinearLayout.LayoutParams pwLp = new LinearLayout.LayoutParams(pw, pw * 3 / 2);
+        pwLp.rightMargin = dpToPx(14);
+        pWrap.setLayoutParams(pwLp);
+
+        RoundedImageView pv = new RoundedImageView(this);
+        pv.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        pv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        pv.setCornerRadius(8);
+        pv.setBackgroundColor(0xFF12151C);
+        if (posterUrl != null) {
+            pv.setTag(posterUrl);
+            SimpleImageLoader.load(posterUrl, pv, apiManager.getClient());
+        }
+        pWrap.addView(pv);
+
+        String voteTxt = item.voteAverage;
+        if (voteTxt != null && !voteTxt.isEmpty() && !"0".equals(voteTxt) && !"0.0".equals(voteTxt)) {
+            TextView rb = new TextView(this);
+            rb.setText(voteTxt);
+            rb.setTextSize(10);
+            rb.setTypeface(Typeface.DEFAULT_BOLD);
+            rb.setTextColor(0xFFFFFFFF);
+            rb.setBackgroundResource(R.drawable.bg_badge_dark);
+            rb.setPadding(dpToPx(5), dpToPx(1), dpToPx(5), dpToPx(1));
+            FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.leftMargin = dpToPx(5);
+            rlp.topMargin = dpToPx(5);
+            pWrap.addView(rb, rlp);
+        }
+        pRow.addView(pWrap);
+
+        TextView seasonInfo = new TextView(this);
+        StringBuilder si = new StringBuilder();
+        int sc = infoRes.item != null ? infoRes.item.numberOfSeasons : 0;
+        int epc = infoRes.item != null ? infoRes.item.numberOfEpisodes : 0;
+        if (sc > 0) si.append("共 ").append(sc).append(" 季");
+        else if (epc > 0) si.append("全 ").append(epc).append(" 集");
+        seasonInfo.setText(si.toString());
+        seasonInfo.setTextColor(0xFFC9CEDA);
+        seasonInfo.setTextSize(isLandscape() ? 15 : 13);
+        pRow.addView(seasonInfo);
+
+        info.addView(pRow);
         return playBtn;
     }
 
 
     /** 加载剧集列表并按季分组 */
-    private void loadEpisodes(final LinearLayout content, final String parentGuid, final PlayListItem item,
-                              final Button playBtn, final long pTs, final String historyEpGuid) {
-        apiManager.getApi().getEpisodeList(parentGuid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<List<PlayListItem>>> call,
-                                   Response<ApiResponse<List<PlayListItem>>> response) {
-                if (!response.isSuccessful() || response.body() == null || response.body().code != 0
-                        || response.body().data == null || response.body().data.isEmpty()) return;
-                List<PlayListItem> episodes = response.body().data;
-                showSeasons(content, episodes, item);
-                // 从剧集列表找到历史记录对应的那一集，用它的精确时长覆盖按钮
-                if (historyEpGuid != null) {
-                    for (PlayListItem ep : episodes) {
-                        if (ep.guid.equals(historyEpGuid) && ep.duration > 0) {
-                            long epDur = ep.duration;
-                            Log.d("Detail", "剧集列表匹配到历史剧集, 时长: " + formatDuration(epDur));
-                            playBtn.setText("▶  继续播放\n" + formatDuration(pTs) + " / " + formatDuration(epDur));
-                            // 通过 setTag 把修正后的时长传给点击监听
-                            playBtn.setTag(epDur);
-                            break;
-                        }
-                    }
-                }
-            }
-            @Override public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {}
-        });
-    }
-
-    /** 加载季列表（从 season/list 接口获取） */
+    /** 详情页的剧集区：季胶囊 + 集网格，全部内联，不再跳页 */
     private void loadSeasons(final LinearLayout content, final String itemGuid, final PlayListItem item,
-                              final Button playBtn, final long pTs) {
-        loadSeasons(content, itemGuid, item, playBtn, pTs, null);
-    }
-
-    private void loadSeasons(final LinearLayout content, final String itemGuid, final PlayListItem item,
-                              final Button playBtn, final long pTs, final String altGuid) {
-        if (seasonsLoading.contains(itemGuid)) {
-            AppLog.d("Seasons", "跳过重复请求 " + itemGuid);
-            return;
-        }
+                             final Button playBtn, final long pTs, final String altGuid) {
+        if (seasonsLoading.contains(itemGuid)) return;
         seasonsLoading.add(itemGuid);
-        TextView h = new TextView(this);
-        h.setLayoutParams(new LinearLayout.LayoutParams(
+
+        final LinearLayout epHost = new LinearLayout(this);
+        epHost.setOrientation(LinearLayout.VERTICAL);
+        epHost.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        h.setPadding(0, 14, 0, 14);
-        h.setText("选择剧集");
-        h.setTextColor(getResources().getColor(R.color.text_primary));
-        h.setTextSize(sectionTitleSize());
-        h.setTypeface(Typeface.DEFAULT_BOLD);
-        content.addView(h);
 
         apiManager.getApi().getSeasonList(itemGuid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
             @Override
             public void onResponse(Call<ApiResponse<List<PlayListItem>>> call,
                                    Response<ApiResponse<List<PlayListItem>>> response) {
                 seasonsLoading.remove(itemGuid);
-                if (!response.isSuccessful() || response.body() == null || response.body().code != 0
-                        || response.body().data == null || response.body().data.isEmpty()) {
-                    // 集 guid 查不到季 → 用父级 guid 再试一次
-                    if (altGuid == null || altGuid.isEmpty()) {
-                        AppLog.d("Seasons", "season/list(" + itemGuid + ") 为空，且 parentGuid 为空，改用 episode/list 直接列集");
-                        // 扩展里很多「文件夹」里直接就是集，没有季这一层 → 直接拉 episode/list
-                        apiManager.getApi().getEpisodeList(itemGuid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
-                            @Override
-                            public void onResponse(Call<ApiResponse<List<PlayListItem>>> call,
-                                                   Response<ApiResponse<List<PlayListItem>>> response) {
-                                if (!response.isSuccessful() || response.body() == null
-                                        || response.body().code != 0 || response.body().data == null
-                                        || response.body().data.isEmpty()) {
-                                    AppLog.d("Seasons", "episode/list(" + itemGuid + ") 也为空");
-                                    return;
-                                }
-                                List<PlayListItem> eps = response.body().data;
-                                AppLog.d("Seasons", "episode/list(" + itemGuid + ") → " + eps.size() + " 集");
-                                TextView eh = new TextView(HomeActivity.this);
-                                eh.setLayoutParams(new LinearLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                                eh.setPadding(0, 10, 0, 10);
-                                eh.setText("剧集（" + eps.size() + "）");
-                                eh.setTextColor(getResources().getColor(R.color.text_primary));
-                                eh.setTextSize(sectionTitleSize());
-                                eh.setTypeface(Typeface.DEFAULT_BOLD);
-                                content.addView(eh);
-                                for (PlayListItem ep : eps) {
-                                    content.addView(makeEpisodeItem(ep, ep.guid != null && ep.guid.equals(item.guid)));
-                                    content.addView(makeSpacer(8));
-                                }
-                                focusCurrentEpisode(content, item.guid);
-                            }
-                            @Override public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {
-                                AppLog.e("Seasons", "episode/list(" + itemGuid + ") 失败: " + t.getMessage());
-                            }
-                        });
-                    }
-                    if (altGuid != null && !altGuid.isEmpty()) {
-                        AppLog.d("Seasons", "season/list(" + itemGuid + ") 为空，改用父级 " + altGuid);
-                        // 去掉上一次加的「选择剧集」标题，避免重复
-                        if (content.getChildCount() > 0) {
-                            View lastChild = content.getChildAt(content.getChildCount() - 1);
-                            if (lastChild instanceof TextView
-                                    && "选择剧集".contentEquals(((TextView) lastChild).getText())) {
-                                content.removeView(lastChild);
-                            }
-                        }
-                        loadSeasons(content, altGuid, item, playBtn, pTs, null);
-                    }
+                boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0
+                        && response.body().data != null && !response.body().data.isEmpty();
+                if (!ok) {
+                    AppLog.d("Seasons", "season/list(" + itemGuid + ") 为空，直接列集");
+                    content.addView(epHost);
+                    loadEpisodesWithFallback(epHost, itemGuid, altGuid, item);
                     return;
                 }
                 List<PlayListItem> seasons = response.body().data;
-                AppLog.d("Seasons", "season/list(" + itemGuid + ") → " + seasons.size() + " 项");
-                for (final PlayListItem season : seasons) {
-                    LinearLayout card = new LinearLayout(HomeActivity.this);
-                    card.setOrientation(LinearLayout.HORIZONTAL);
-                    card.setBackgroundResource(R.drawable.bg_media_card);
-                    card.setPadding(16, 18, 16, 18);
-                    card.setFocusable(true);
-                    card.setMinimumHeight(56);
+                AppLog.d("Seasons", "season/list(" + itemGuid + ") → " + seasons.size() + " 季");
 
-                    LinearLayout tc = new LinearLayout(HomeActivity.this);
-                    tc.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                    tc.setOrientation(LinearLayout.VERTICAL);
-                    tc.setGravity(Gravity.CENTER_VERTICAL);
-                    TextView st = new TextView(HomeActivity.this);
-                    st.setTextSize(16);
-                    st.setTextColor(getResources().getColor(R.color.text_primary));
-                    st.setText("第 " + season.seasonNumber + " 季");
-                    tc.addView(st);
-                    TextView ss = new TextView(HomeActivity.this);
-                    ss.setTextSize(12);
-                    ss.setTextColor(getResources().getColor(R.color.text_hint));
-                    ss.setText(season.localNumberOfEpisodes > 0 ? season.localNumberOfEpisodes + " 集" : "");
-                    tc.addView(ss);
-                    card.addView(tc);
+                TextView secTitle = new TextView(HomeActivity.this);
+                secTitle.setText("选集");
+                secTitle.setTextColor(0xFFFFFFFF);
+                secTitle.setTextSize(isLandscape() ? 20 : 17);
+                secTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                secTitle.setPadding(0, dpToPx(4), 0, dpToPx(10));
+                content.addView(secTitle);
 
-                    TextView ar = new TextView(HomeActivity.this);
-                    ar.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                    ar.setText(">");
-                    ar.setTextColor(getResources().getColor(R.color.text_hint));
-                    ar.setTextSize(20);
-                    ar.setGravity(Gravity.CENTER);
-                    ar.setPadding(8, 0, 0, 0);
-                    card.addView(ar);
+                LinearLayout chipRow = new LinearLayout(HomeActivity.this);
+                chipRow.setOrientation(LinearLayout.HORIZONTAL);
+                chipRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                chipRow.setPadding(0, dpToPx(2), 0, dpToPx(12));
+                content.addView(chipRow);
+                content.addView(epHost);
 
-                    final int sn = season.seasonNumber > 0 ? season.seasonNumber : 1;
-                    card.setOnClickListener(v -> loadEpisodesForSeason(season.guid, sn, item));
-                    content.addView(card);
-                    content.addView(makeSpacer(12));
+                final java.util.List<TextView> chips = new ArrayList<>();
+                for (int i = 0; i < seasons.size(); i++) {
+                    final PlayListItem season = seasons.get(i);
+                    int sn = season.seasonNumber > 0 ? season.seasonNumber : (i + 1);
+                    final TextView c = chip("第 " + sn + " 季");
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(40));
+                    clp.rightMargin = dpToPx(10);
+                    c.setLayoutParams(clp);
+                    chips.add(c);
+                    c.setOnClickListener(v -> {
+                        for (TextView o : chips) o.setTextColor(0xFFD6D9DF);
+                        c.setTextColor(0xFF4FB2F7);
+                        loadEpisodesWithFallback(epHost, season.guid, item.guid, item);
+                    });
+                    chipRow.addView(c);
                 }
+                if (!chips.isEmpty()) chips.get(0).setTextColor(0xFF4FB2F7);
+                loadEpisodesWithFallback(epHost, seasons.get(0).guid, item.guid, item);
             }
-            @Override public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {
+
+            @Override
+            public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {
                 seasonsLoading.remove(itemGuid);
+                AppLog.e("Seasons", "season/list(" + itemGuid + ") 失败: " + t.getMessage());
+                content.addView(epHost);
+                loadEpisodesWithFallback(epHost, itemGuid, altGuid, item);
             }
         });
     }
 
-    /** 该季的集列表：进入自动加载 → 首次为空自动重试 → 仍为空用父文件夹 guid 兜底 → 再空显示空态 */
-    private void loadEpisodesForSeason(final String seasonGuid, final int seasonNumber,
-                                       final PlayListItem original) {
-        showingEpisodes = true;
-        detachOverview();
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        moviesContainer.addView(page);
-        currentPageRefresh = () -> {
-            episodesLoading.clear();
-            episodesCache.remove(seasonGuid);
-            detachOverview();
-            loadEpisodesForSeason(seasonGuid, seasonNumber, original);
-        };
+    /** 依次用几个候选 guid 去拉集列表，第一个有数据的就渲染（扩展里 guid 层级不统一） */
+    private void loadEpisodesWithFallback(final LinearLayout host, final String seasonGuid,
+                                          final String folderGuid, final PlayListItem item) {
+        final java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        if (seasonGuid != null && !seasonGuid.isEmpty()) set.add(seasonGuid);
+        if (folderGuid != null && !folderGuid.isEmpty()) set.add(folderGuid);
+        if (item != null && item.guid != null && !item.guid.isEmpty()) set.add(item.guid);
+        if (item != null && item.parentGuid != null && !item.parentGuid.isEmpty()) set.add(item.parentGuid);
 
-        showTopBar(false);
-        LinearLayout headRow = new LinearLayout(this);
-        headRow.setOrientation(LinearLayout.HORIZONTAL);
-        headRow.setGravity(Gravity.CENTER_VERTICAL);
-        headRow.setPadding(sidePad(), dpToPx(16), sidePad(), dpToPx(6));
-        View backChip = makeBackChip(() -> {
-            if (savedDetailItem != null && savedDetailInfo != null) {
-                buildDetailPage(savedDetailItem, savedDetailInfo);
-            } else {
-                restoreOverview();
-            }
-        });
-        LinearLayout.LayoutParams bcLp = new LinearLayout.LayoutParams(dpToPx(40), dpToPx(40));
-        bcLp.rightMargin = dpToPx(14);
-        headRow.addView(backChip, bcLp);
-
-        TextView h = new TextView(this);
-        h.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        h.setPadding(0, 0, 0, 0);
-        h.setText("第 " + seasonNumber + " 季");
-        h.setTextColor(getResources().getColor(R.color.text_primary));
-        h.setTextSize(isLandscape() ? 22 : 19);
-        h.setTypeface(Typeface.DEFAULT_BOLD);
-        headRow.addView(h);
-        page.addView(headRow);
-
-        final String folderGuid = original != null ? original.guid : null;
-        List<PlayListItem> cached = episodesCache.get(seasonGuid);
-        if (cached != null && !cached.isEmpty()) {
-            AppLog.d("Episodes", "命中缓存 " + seasonGuid + " → " + cached.size() + " 集");
-            renderEpisodeBatch(page, cached, 0, original);
-        } else {
-            showEpisodesLoading(page);
-            requestEpisodes(page, seasonGuid, folderGuid, original, 0, false);
-        }
+        final java.util.List<String> guids = new ArrayList<>(set);
+        host.removeAllViews();
+        showEpisodesLoading(host);
+        tryLoadEpisodes(host, guids, 0, item);
     }
 
-    private void requestEpisodes(final LinearLayout page, final String guid, final String folderGuid,
-                                 final PlayListItem original, final int stage, final boolean triedFolder) {
-        if (guid == null || guid.isEmpty()) {
-            showEpisodesEmpty(page);
+    private void tryLoadEpisodes(final LinearLayout host, final java.util.List<String> guids,
+                                 final int idx, final PlayListItem item) {
+        if (idx >= guids.size()) {
+            host.removeAllViews();
+            TextView empty = new TextView(this);
+            empty.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(90)));
+            empty.setGravity(Gravity.CENTER);
+            empty.setText("这个媒体库没有返回剧集列表");
+            empty.setTextColor(getResources().getColor(R.color.text_hint));
+            empty.setTextSize(13);
+            host.addView(empty);
+            AppLog.d("Episodes", "所有候选 guid 都没有集：" + guids);
             return;
         }
-        // 命中缓存直接渲染
+        final String guid = guids.get(idx);
         List<PlayListItem> cached = episodesCache.get(guid);
         if (cached != null && !cached.isEmpty()) {
-            AppLog.d("Episodes", "命中缓存 " + guid + " → " + cached.size() + " 集");
-            hideEpisodesLoading(page);
-            renderEpisodeBatch(page, cached, 0, original);
-            return;
-        }
-        if (!episodesLoading.add(guid)) {
-            AppLog.d("Episodes", "跳过重复请求 " + guid);
+            host.removeAllViews();
+            suppressEpisodeFocus = true;
+            renderEpisodeBatch(host, cached, 0, item);
+            suppressEpisodeFocus = false;
             return;
         }
         apiManager.getApi().getEpisodeList(guid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
             @Override
             public void onResponse(Call<ApiResponse<List<PlayListItem>>> call,
                                    Response<ApiResponse<List<PlayListItem>>> response) {
-                episodesLoading.remove(guid);
                 boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0
                         && response.body().data != null && !response.body().data.isEmpty();
-                AppLog.d("Episodes", "episode/list(" + guid + ") → "
-                        + (ok ? response.body().data.size() + " 集" : "空") + " stage=" + stage);
+                AppLog.d("Episodes", "episode/list(" + guid + ") → " + (ok ? response.body().data.size() + " 集" : "空"));
                 if (ok) {
                     episodesCache.put(guid, response.body().data);
-                    hideEpisodesLoading(page);
-                    renderEpisodeBatch(page, response.body().data, 0, original);
-                    return;
+                    host.removeAllViews();
+                    suppressEpisodeFocus = true;
+                    renderEpisodeBatch(host, response.body().data, 0, item);
+                    suppressEpisodeFocus = false;
+                } else {
+                    tryLoadEpisodes(host, guids, idx + 1, item);
                 }
-                scheduleEpisodeRetry(page, guid, folderGuid, original, stage, triedFolder);
             }
 
             @Override
             public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {
-                episodesLoading.remove(guid);
                 AppLog.e("Episodes", "episode/list(" + guid + ") 失败: " + t.getMessage());
-                scheduleEpisodeRetry(page, guid, folderGuid, original, stage, triedFolder);
+                tryLoadEpisodes(host, guids, idx + 1, item);
             }
         });
     }
 
-    /** 空结果处理：按 1.2s/4s/8s/15s 重试，仍空再用父文件夹，最后才显示空态 */
-    private void scheduleEpisodeRetry(final LinearLayout page, final String guid, final String folderGuid,
-                                      final PlayListItem original, final int stage, final boolean triedFolder) {
-        if (stage < EPISODE_RETRY_DELAYS.length) {
-            long delay = EPISODE_RETRY_DELAYS[stage];
-            AppLog.d("Episodes", "第 " + (stage + 1) + " 次重试将在 " + delay + "ms 后");
-            new Handler(Looper.getMainLooper()).postDelayed(
-                    () -> requestEpisodes(page, guid, folderGuid, original, stage + 1, triedFolder), delay);
-            return;
-        }
-        if (!triedFolder && folderGuid != null && !folderGuid.isEmpty() && !folderGuid.equals(guid)) {
-            AppLog.d("Episodes", "多次为空，改用父文件夹 " + folderGuid);
-            requestEpisodes(page, folderGuid, null, original, EPISODE_RETRY_DELAYS.length, true);
-            return;
-        }
-        hideEpisodesLoading(page);
-        showEpisodesEmpty(page);
-    }
+    /** 选集网格分页游标 */
+    private boolean suppressEpisodeFocus = false;
+    private static final int EPISODE_PAGE = 30;
 
     private void showEpisodesLoading(LinearLayout page) {
         TextView t = new TextView(this);
@@ -3187,24 +3142,22 @@ public class HomeActivity extends AppCompatActivity {
         t.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(90)));
         t.setGravity(Gravity.CENTER);
-        t.setText("正在准备剧集…（扩展抓取需要几秒）");
+        t.setText("正在读取剧集…");
         t.setTextColor(getResources().getColor(R.color.text_hint));
-        t.setTextSize(14);
+        t.setTextSize(13);
         page.addView(t);
     }
 
     private void hideEpisodesLoading(LinearLayout page) {
         for (int i = page.getChildCount() - 1; i >= 0; i--) {
-            if ("episodes_loading".equals(page.getChildAt(i).getTag())) {
-                page.removeViewAt(i);
-            }
+            if ("episodes_loading".equals(page.getChildAt(i).getTag())) page.removeViewAt(i);
         }
     }
 
-    /** 分批渲染，每批 30 集，避免 80 集一次性 addView 卡顿 */
+    /** 分批渲染：每批 30 集，三列 16:9 卡片（官方选集页版式） */
     private void renderEpisodeBatch(final LinearLayout page, final List<PlayListItem> eps,
                                     final int from, final PlayListItem original) {
-        int to = Math.min(from + 30, eps.size());
+        int to = Math.min(from + EPISODE_PAGE, eps.size());
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int cols = isLandscape() ? 3 : 2;
         int gap = dpToPx(isLandscape() ? 16 : 10);
@@ -3238,89 +3191,24 @@ public class HomeActivity extends AppCompatActivity {
             }
             page.addView(row);
         }
-        if (from == 0) focusCurrentEpisode(page, original != null ? original.guid : null);
+        if (from == 0 && !suppressEpisodeFocus) {
+            focusCurrentEpisode(page, original != null ? original.guid : null);
+        }
         if (to < eps.size()) {
             Button more = new Button(this);
             more.setText("加载更多（还有 " + (eps.size() - to) + " 集）");
             more.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48)));
-            more.setBackgroundResource(R.drawable.bg_btn_primary);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(46)));
+            more.setBackgroundResource(R.drawable.bg_action_chip);
             more.setTextColor(getResources().getColor(R.color.text_white));
+            more.setTextSize(14);
+            more.setPadding(dpToPx(22), 0, dpToPx(22), 0);
+            more.setFocusable(true);
             more.setOnClickListener(v -> {
                 page.removeView(more);
                 renderEpisodeBatch(page, eps, to, original);
             });
             page.addView(more);
-            page.addView(makeSpacer(8));
-        }
-    }
-
-    private void showEpisodesEmpty(LinearLayout page) {
-        TextView t = new TextView(this);
-        t.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(120)));
-        t.setGravity(Gravity.CENTER);
-        t.setText("该季暂无剧集\n可以下拉刷新重试，或返回上一层换一季");
-        t.setTextColor(getResources().getColor(R.color.text_hint));
-        t.setTextSize(15);
-        page.addView(t);
-    }
-
-    /** 显示季列表 */
-
-    private void showSeasons(LinearLayout content, List<PlayListItem> episodes, PlayListItem item) {
-        Map<Integer, List<PlayListItem>> map = new HashMap<>();
-        for (PlayListItem ep : episodes) {
-            int sn = ep.seasonNumber > 0 ? ep.seasonNumber : 1;
-            if (!map.containsKey(sn)) map.put(sn, new ArrayList<PlayListItem>());
-            map.get(sn).add(ep);
-        }
-
-        TextView h = new TextView(this);
-        h.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        h.setPadding(0, 14, 0, 14);
-        h.setText("选择剧集");
-        h.setTextColor(getResources().getColor(R.color.text_primary));
-        h.setTextSize(sectionTitleSize());
-        h.setTypeface(Typeface.DEFAULT_BOLD);
-        content.addView(h);
-
-        List<Integer> nums = new ArrayList<>(map.keySet());
-        java.util.Collections.sort(nums);
-        for (final int sn : nums) {
-            final List<PlayListItem> eps = map.get(sn);
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setBackgroundResource(R.drawable.bg_media_card);
-            card.setPadding(16, 18, 16, 18);
-            card.setFocusable(true);
-            card.setMinimumHeight(56);
-
-            LinearLayout tc = new LinearLayout(this);
-            tc.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            tc.setOrientation(LinearLayout.VERTICAL);
-            tc.setGravity(Gravity.CENTER_VERTICAL);
-            TextView st = new TextView(this); st.setTextSize(16); st.setTextColor(getResources().getColor(R.color.text_primary));
-            st.setText("第 " + sn + " 季"); tc.addView(st);
-            TextView ss = new TextView(this); ss.setTextSize(12); ss.setTextColor(getResources().getColor(R.color.text_hint));
-            int epCount = 0;
-            for (PlayListItem one : eps) {
-                if (one.numberOfEpisodes > 0) epCount = Math.max(epCount, one.numberOfEpisodes);
-            }
-            ss.setText(epCount > 0 ? epCount + " 集" : "集数未知"); tc.addView(ss);
-            card.addView(tc);
-
-            TextView ar = new TextView(this);
-            ar.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            ar.setText(">"); ar.setTextColor(getResources().getColor(R.color.text_hint)); ar.setTextSize(20);
-            ar.setGravity(Gravity.CENTER); ar.setPadding(8, 0, 0, 0);
-            card.addView(ar);
-
-            card.setOnClickListener(v -> showEpisodes(eps, sn, sn == 1 ? item : item));
-            content.addView(card);
-            content.addView(makeSpacer(6));
         }
     }
 
