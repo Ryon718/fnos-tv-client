@@ -1,13 +1,13 @@
 {
-  "versionCode": 34,
-  "versionName": "1.1.30",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.30/FnOSTV_v1.1.30.apk",
-  "changelog": "1. 重排播放器底部两行按钮：第一行播放控制 + 选集/下一集居中排布，不再有中间大片空白\n2. 第二行集中所有设置：片头尾 / 信息 / 画质 / 亮度 / 弹幕设置 / 音轨 / 字幕 / HDR，统一样式和间距\n3. 修正相关焦点链，方向键移动符合视觉顺序",
+  "versionCode": 35,
+  "versionName": "1.1.31",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.31/FnOSTV_v1.1.31.apk",
+  "changelog": "1. 播放器底部改回单排：播放/暂停换成小图标按钮，其余按钮压缩尺寸后一行放下\n2. 新增「更多」：画面比例、片头尾、HDR 三个不常用设置收进弹窗\n3. 保留常用入口：-10秒、+10秒、倍速、选集、下一集、信息、画质、亮度、弹幕、音轨、字幕",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.30/FnOSTV_v1.1.30.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.30/FnOSTV_v1.1.30.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.30/FnOSTV_v1.1.30.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.31/FnOSTV_v1.1.31.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.31/FnOSTV_v1.1.31.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.31/FnOSTV_v1.1.31.apk"
   ],
-  "sha256": "713d17ed71063d76643939b50d8acee2f94decd2ad4dcb651ff9200aee482c99"
+  "sha256": "1fabed8e0b69e151d53e2e0cd6d65718c1bba9b7e0b5122c5ae821b66df36287"
 }

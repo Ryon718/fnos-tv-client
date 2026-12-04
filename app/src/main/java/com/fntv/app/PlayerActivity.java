@@ -39,7 +39,7 @@ public class PlayerActivity extends AppCompatActivity {
     private long lastErrToastMs = 0;
     private TextView tvBuffering, tvTime, infoText;
     private SeekBar seekBar;
-    private Button btnPlayPause, btnRewind, btnForward, btnSpeed, btnRatio, btnInfo, btnCloseInfo, btnEpisodeList, btnNextEp, btnBack, btnDanmu, btnHdrToggle, btnQuality;
+    private Button btnPlayPause, btnRewind, btnForward, btnSpeed, btnRatio, btnInfo, btnCloseInfo, btnEpisodeList, btnNextEp, btnBack, btnDanmu, btnHdrToggle, btnQuality, btnMore;
     private ImageView btnLock;
     private TextView tvTitle, tvDanmuStatus, tvDanmuMatch, tvSpeedHint, infoTextAudio, infoTextExtra;
     private Button btnCloudMode, btnBrightness, btnSkip;
@@ -135,6 +135,7 @@ public class PlayerActivity extends AppCompatActivity {
         tvTime = findViewById(R.id.tvTime);
         seekBar = findViewById(R.id.seekBar);
         btnPlayPause = findViewById(R.id.btnPlayPause);
+        btnMore = findViewById(R.id.btnMore);
         btnRewind = findViewById(R.id.btnRewind);
         btnForward = findViewById(R.id.btnForward);
         btnSpeed = findViewById(R.id.btnSpeed);
@@ -329,6 +330,7 @@ public class PlayerActivity extends AppCompatActivity {
         }
         btnBack.setOnClickListener(v -> { restoreOrientation(); finish(); });
         btnDanmu.setOnClickListener(v -> danmuManager.showSettings());
+        btnMore.setOnClickListener(v -> showMoreDialog());
         btnLock.setOnClickListener(v -> {
             isLocked = !isLocked;
             btnLock.setImageResource(isLocked ? R.drawable.ic_lock : R.drawable.ic_unlock);
@@ -580,7 +582,7 @@ public class PlayerActivity extends AppCompatActivity {
                     if (!seeked && seekTs > 0) { player.seekTo(seekTs); seeked = true; }
                     startSave(); updateTime();
                     if (firstReady) { saveProgress(); showCtrl(true); firstReady = false; }
-                    btnPlayPause.setText(player.isPlaying() ? "暂停" : "播放");
+                    setPlayPauseIcon(player.isPlaying());
                     if (danmuManager != null) danmuManager.onPlayerReady();
                     // HDR 检测（延时等格式就绪）
                     checkHdr();
@@ -881,7 +883,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (s == Player.STATE_READY) {
                     if (!seeked && seekTs > 0) { player.seekTo(seekTs); seeked = true; }
                     if (firstReady) { showCtrl(true); firstReady = false; }
-                    btnPlayPause.setText(player.isPlaying() ? "暂停" : "播放");
+                    setPlayPauseIcon(player.isPlaying());
                 } else if (s == Player.STATE_ENDED) {
                     if (episodeManager != null && episodeManager.hasNext()) episodeManager.playNext();
                 }
@@ -924,11 +926,11 @@ public class PlayerActivity extends AppCompatActivity {
         if (player == null) return;
         if (player.isPlaying()) {
             player.pause();
-            btnPlayPause.setText("播放");
+            setPlayPauseIcon(false);
             if (danmuManager != null) danmuManager.onPlayerPause();
         } else {
             player.play();
-            btnPlayPause.setText("暂停");
+            setPlayPauseIcon(true);
             updateTime();
             if (danmuManager != null) danmuManager.onPlayerReady();
         }
@@ -950,6 +952,33 @@ public class PlayerActivity extends AppCompatActivity {
                         5000            // BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
                 )
                 .build();
+    }
+
+    /** 播放/暂停改成图标按钮（不再切换文字） */
+    private void setPlayPauseIcon(boolean playing) {
+        if (btnPlayPause == null) return;
+        btnPlayPause.setCompoundDrawablesWithIntrinsicBounds(
+                0, playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play, 0, 0);
+    }
+
+    /** 更多：把不常用的比例、片头尾、HDR 收进来 */
+    private void showMoreDialog() {
+        String ratio = ratioIdx >= 0 && ratioIdx < RATIO_LABELS.length ? RATIO_LABELS[ratioIdx] : "自适应";
+        boolean hdrOn = getSharedPreferences("fntv_prefs", MODE_PRIVATE).getBoolean("hdr_enabled", false);
+        String[] items = {
+                "画面比例：" + ratio,
+                "片头尾设置",
+                "HDR：" + (hdrOn ? "开" : "关")
+        };
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("更多设置")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) cycleRatio();
+                    else if (which == 1) showIntroOutroDialog();
+                    else if (which == 2) toggleHdr();
+                })
+                .setNegativeButton("关闭", null)
+                .show();
     }
 
     private void cycleSpeed() {
