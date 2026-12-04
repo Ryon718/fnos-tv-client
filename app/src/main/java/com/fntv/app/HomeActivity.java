@@ -39,8 +39,13 @@ public class HomeActivity extends AppCompatActivity {
     private TextView tvSettingUsername, tvSettingServer, tvDecoderValue, tvDanmuUrl;
     private Button btnLogout, btnFeedback, btnExportLog;
     private UpdateManager updateManager;
-    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime;
-    private TextView tvSeekStepValue, tvBufferTimeValue;
+    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime, rlBackdrop;
+    private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue;
+    /** 全局海报背景层（设置里可关） */
+    private PosterBackdrop posterBackdrop;
+    /** 当前主视觉对应的条目，用来在开关切换时重放背景 */
+    private PlayListItem lastBackdropItem;
+    private static final String PREF_BACKDROP = "bg_poster";
 
     private final List<MediaDbItem> mediaLibraries = new ArrayList<>();
     /** 媒体库条目数（/mediadb/sum），用于媒体库列表右侧显示数量 */
@@ -176,6 +181,15 @@ public class HomeActivity extends AppCompatActivity {
         tvBufferTimeValue = findViewById(R.id.tvBufferTimeValue);
         tvDanmuUrl = findViewById(R.id.tvDanmuUrl);
         tvSettingServer.setText(prefs.getString("host", ""));
+
+        rlBackdrop = findViewById(R.id.rlBackdrop);
+        tvBackdropValue = findViewById(R.id.tvBackdropValue);
+        posterBackdrop = findViewById(R.id.posterBackdrop);
+        if (posterBackdrop != null) {
+            posterBackdrop.bindClient(apiManager != null ? apiManager.getClient() : null);
+            posterBackdrop.setEnabledState(backdropEnabled());
+            posterBackdrop.setVisibility(backdropEnabled() ? View.VISIBLE : View.GONE);
+        }
 
         TextView tvVersion = findViewById(R.id.tvVersionName);
         try {
@@ -671,6 +685,8 @@ public class HomeActivity extends AppCompatActivity {
         if (items != null && !items.isEmpty()) {
             if (previewCache.size() > 40) previewCache.clear();
             previewCache.put(libGuid, items);
+            // 首屏还没铺主视觉时，先用第一个库的第一张海报顶上，避免背景一直是纯黑
+            if (lastBackdropItem == null) applyBackdropFor(items.get(0));
         }
         for (int i = 0; i < moviesContainer.getChildCount(); i++) {
             View v = moviesContainer.getChildAt(i);
@@ -1992,6 +2008,8 @@ public class HomeActivity extends AppCompatActivity {
                     // 右边界：按右键留在原地，不跑到页码/底部 tab
                     plays[0][perPage - 1].setNextFocusRightId(plays[0][perPage - 1].getId());
                 }
+                // 全局背景跟着当前这一屏主视觉走
+                applyBackdropFor(items.get(Math.min(start[0], items.size() - 1)));
             }
         };
         renderRef[0].run();
@@ -3887,11 +3905,48 @@ public class HomeActivity extends AppCompatActivity {
         }
     }
 
+    // ==================== 全局海报背景 ====================
+
+    /** 设置里的开关状态，默认开启 */
+    private boolean backdropEnabled() {
+        return !"0".equals(prefs.getString(PREF_BACKDROP, "1"));
+    }
+
+    /** 把当前主视觉的海报交给背景层（同图会自己跳过） */
+    private void applyBackdropFor(PlayListItem item) {
+        if (item == null) return;
+        lastBackdropItem = item;
+        if (posterBackdrop == null || !backdropEnabled()) return;
+        String url = makePosterUrl(heroPosterPath(item), 640);
+        if (url == null) return;
+        posterBackdrop.showPoster(url);
+    }
+
+    private void toggleBackdrop() {
+        boolean on = !backdropEnabled();
+        prefs.edit().putString(PREF_BACKDROP, on ? "1" : "0").apply();
+        tvBackdropValue.setText(on ? "开启" : "关闭");
+        if (posterBackdrop != null) {
+            posterBackdrop.setEnabledState(on);
+            posterBackdrop.setVisibility(on ? View.VISIBLE : View.GONE);
+        }
+        if (on && lastBackdropItem != null) {
+            // 重新打开时立刻补上图，不用等下一次换主视觉
+            String url = makePosterUrl(heroPosterPath(lastBackdropItem), 640);
+            if (url != null && posterBackdrop != null) posterBackdrop.showPoster(url);
+        }
+        Toast.makeText(this, on ? "海报背景：开启" : "海报背景：关闭", Toast.LENGTH_SHORT).show();
+    }
+
     private void setupSettings() {
         tvSettingUsername.setText("用户名: " + prefs.getString("user", ""));
         String d = prefs.getString(PREF_DECODER, "hardware");
         tvDecoderValue.setText("hardware".equals(d) ? "硬解" : "软解");
         rlDecoderSetting.setOnClickListener(v -> toggleDecoder());
+
+        // 外观：海报背景开关
+        if (tvBackdropValue != null) tvBackdropValue.setText(backdropEnabled() ? "开启" : "关闭");
+        if (rlBackdrop != null) rlBackdrop.setOnClickListener(v -> toggleBackdrop());
 
         // 弹幕服务器
         String danmuUrl = prefs.getString("danmu_url", "");

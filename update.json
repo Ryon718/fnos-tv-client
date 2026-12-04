@@ -1,13 +1,13 @@
 {
-  "versionCode": 20,
-  "versionName": "1.1.19",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.19/FnOSTV_v1.1.19.apk",
-  "changelog": "1. 修复竖屏（手机/竖放平板）时顶栏右侧把「设置」挤出屏幕的 bug：竖屏自动收掉字标尺寸、时钟与分隔线，四个入口始终完整\n2. 账号改为图标按钮：默认只显示人像图标，用户名/服务器/地址都收进点开的账号浮层\n3. 顶栏按钮间距随横竖屏自适应",
+  "versionCode": 21,
+  "versionName": "1.1.20",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
+  "changelog": "1. 新增全局海报背景：当前主视觉的海报虚化后铺满整屏，换主视觉时自动交叉淡入换图\n2. 背景跟随主视觉轮播，配上下渐变暗色蒙层，文字与卡片依旧清晰\n3. 设置 → 外观 → 海报背景，可随时开启/关闭，关闭后回到纯深色底",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.19/FnOSTV_v1.1.19.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.19/FnOSTV_v1.1.19.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.19/FnOSTV_v1.1.19.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk"
   ],
-  "sha256": "6193d66264a17c4f5bb85639317bd8ecd14fc01fdd1176abd912bd4990059d28"
+  "sha256": "e20ce1f78db525394623475a54cfae7c5c0fc910be5c6f9b6ec51eeb5fd7eabe"
 }

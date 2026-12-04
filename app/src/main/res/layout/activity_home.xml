@@ -11,6 +11,13 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark">
 
+    <!-- 全局海报背景：当前主视觉的海报虚化后铺满整屏（设置里可关） -->
+    <com.fntv.app.PosterBackdrop
+        android:id="@+id/posterBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="visible" />
+
     <!-- ========== 首页 ========== -->
     <LinearLayout
         android:id="@+id/panelMovies"
@@ -396,6 +403,68 @@
                                 android:ellipsize="end" />
 
                         </RelativeLayout>
+
+                    </LinearLayout>
+
+                    <!-- 外观 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="外观"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="8dp"
+                            android:background="@color/divider" />
+
+                        <RelativeLayout
+                            android:id="@+id/rlBackdrop"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_row_focus"
+                            android:focusable="true"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_centerVertical="true"
+                                android:text="海报背景"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tvBackdropValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentRight="true"
+                                android:layout_centerVertical="true"
+                                android:text="开启"
+                                android:textColor="@color/colorAccent"
+                                android:textSize="13sp" />
+                        </RelativeLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="用当前主视觉的海报做整屏虚化背景，切换主视觉时自动换图；关闭后是纯深色底。"
+                            android:textColor="@color/text_hint"
+                            android:textSize="11sp" />
 
                     </LinearLayout>
 
