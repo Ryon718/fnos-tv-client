@@ -35,7 +35,6 @@ public class HomeActivity extends AppCompatActivity {
     private LinearLayout moviesContainer;
     private TextView tvMoviesLoading;
     private View btnHomeSearch, btnHomeRefresh, btnHomeAccount, btnHomeSettings;
-    private TextView tvAccountName;
     private boolean settingsOpen = false;
     private TextView tvSettingUsername, tvSettingServer, tvDecoderValue, tvDanmuUrl;
     private Button btnLogout, btnFeedback, btnExportLog;
@@ -86,6 +85,7 @@ public class HomeActivity extends AppCompatActivity {
 
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        applyTopBarLayout();
         if (savedDetailItem != null) {
             buildDetailPage(savedDetailItem, savedDetailInfo);
         } else if (savedBrowseList != null) {
@@ -153,7 +153,6 @@ public class HomeActivity extends AppCompatActivity {
         if (homeScroll != null) homeScroll.setClipChildren(false);
         setupFocusCenter();
         tvHomeClock = findViewById(R.id.tvHomeClock);
-        tvAccountName = findViewById(R.id.tvAccountName);
         bindTopBar();
         startHomeClock();
         setupPullToRefresh();
@@ -219,16 +218,60 @@ public class HomeActivity extends AppCompatActivity {
         if (btnHomeSettings != null) btnHomeSettings.setOnClickListener(v -> showSettings());
         View back = findViewById(R.id.btnSettingsBack);
         if (back != null) back.setOnClickListener(v -> hideSettings());
-        LinearLayout topBar = findViewById(R.id.homeTopBar);
-        if (topBar != null) topBar.setPadding(sidePad(), 0, sidePad(), 0);
-        updateAccountChip();
+        applyTopBarLayout();
     }
 
-    /** 账号胶囊上的名字：登录用户名 */
-    private void updateAccountChip() {
-        if (tvAccountName == null) return;
-        String u = prefs != null ? prefs.getString("user", "") : "";
-        tvAccountName.setText(u == null || u.trim().isEmpty() ? "账号" : u.trim());
+    /**
+     * 顶栏自适应：竖屏（手机/竖放的平板）宽度紧张，右侧几个按钮会把「设置」挤出屏幕。
+     * 处理办法：竖屏收掉字标尺寸和时钟、缩小按钮间距；宽度实在不够时连字标一起隐藏，
+     * 保证搜索/刷新/账号/设置四个入口永远完整可见。
+     */
+    private void applyTopBarLayout() {
+        LinearLayout bar = findViewById(R.id.homeTopBar);
+        if (bar == null) return;
+        boolean portrait = !isLandscape();
+        float density = getResources().getDisplayMetrics().density;
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+
+        int pad = portrait ? dpToPx(16) : sidePad();
+        int gap = dpToPx(portrait ? 8 : 10);
+        int btn = dpToPx(44);
+        int logoH = dpToPx(portrait ? 26 : 36);
+        int logoW = (int) (logoH * 3.55f);      // 字标原图长宽比约 1137:320
+
+        View logo = findViewById(R.id.ivBrandLogo);
+        if (logo != null) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) logo.getLayoutParams();
+            lp.height = logoH;
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            logo.setLayoutParams(lp);
+            // 竖屏下就算缩到 26dp 也放不下时，直接把字标收起来（品牌色由按钮/内容承载）
+            int need = pad * 2 + logoW + btn * 4 + gap * 3;
+            logo.setVisibility(portrait && need > screenW ? View.GONE : View.VISIBLE);
+        }
+
+        // 竖屏没有横向余量，时钟和分隔线一起收起；手机本身有系统状态栏显示时间
+        int auxVis = portrait ? View.GONE : View.VISIBLE;
+        View clock = findViewById(R.id.tvHomeClock);
+        if (clock != null) clock.setVisibility(auxVis);
+        View sep = findViewById(R.id.topBarSep);
+        if (sep != null) sep.setVisibility(auxVis);
+
+        bar.setPadding(pad, 0, pad, 0);
+
+        int[] ids = {R.id.btnHomeSearch, R.id.btnHomeRefresh,
+                R.id.btnHomeAccount, R.id.btnHomeSettings};
+        for (int id : ids) {
+            View v = findViewById(id);
+            if (v == null) continue;
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp instanceof LinearLayout.LayoutParams) {
+                ((LinearLayout.LayoutParams) lp).leftMargin = gap;
+                lp.width = btn;
+                lp.height = btn;
+                v.setLayoutParams(lp);
+            }
+        }
     }
 
     /** 二级页面（详情/选集/列表）隐藏顶栏，回到首页再显示 */
@@ -270,18 +313,17 @@ public class HomeActivity extends AppCompatActivity {
         if (btnHomeSettings != null) btnHomeSettings.requestFocus();
     }
 
-    /** 账号管理：服务器 / 当前账号 / 切换账号 */
+    /** 账号：顶栏只留一个图标，明细都在这一层 */
     private void showAccountDialog() {
         final String user = prefs.getString("user", "");
         final String host = prefs.getString("host", "");
         String hostName = prefs.getString("server_name", "");
         StringBuilder msg = new StringBuilder();
-        msg.append("服务器　").append(hostName == null || hostName.isEmpty() ? host : hostName).append('\n');
-        if (hostName != null && !hostName.isEmpty() && host != null && !host.isEmpty())
-            msg.append("　　　　").append(host).append('\n');
-        msg.append("当前账号　").append(user == null || user.isEmpty() ? "—" : user);
+        msg.append("用户名　　").append(user == null || user.trim().isEmpty() ? "未登录" : user.trim()).append('\n');
+        msg.append("服务器　　").append(hostName == null || hostName.isEmpty() ? "—" : hostName).append('\n');
+        if (host != null && !host.isEmpty()) msg.append("地址　　　").append(host);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("账号管理")
+                .setTitle("账号")
                 .setMessage(msg.toString())
                 .setPositiveButton("重新登录", (d, w) -> {
                     apiManager.setToken(null);

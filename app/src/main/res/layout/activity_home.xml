@@ -64,38 +64,18 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_refresh" />
 
-            <LinearLayout
+            <!-- 账号：默认只显示图标，用户名等明细放在点开的「账号」浮层里 -->
+            <ImageButton
                 android:id="@+id/btnHomeAccount"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_marginLeft="10dp"
-                android:background="@drawable/bg_account_pill"
-                android:clickable="true"
+                android:background="@drawable/bg_top_btn"
+                android:contentDescription="账号"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="13dp"
-                android:paddingRight="16dp">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:contentDescription="账号"
-                    android:src="@drawable/ic_person" />
-
-                <TextView
-                    android:id="@+id/tvAccountName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="7dp"
-                    android:maxWidth="120dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="账号"
-                    android:textColor="#FF10131A"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_person" />
 
             <ImageButton
                 android:id="@+id/btnHomeSettings"
@@ -110,6 +90,7 @@
                 android:src="@drawable/ic_settings" />
 
             <View
+                android:id="@+id/topBarSep"
                 android:layout_width="1dp"
                 android:layout_height="18dp"
                 android:layout_marginLeft="16dp"
