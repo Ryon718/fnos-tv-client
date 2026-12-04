@@ -3,7 +3,12 @@ package com.fntv.app;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +20,8 @@ import android.widget.ImageView;
 
 import com.fntv.app.util.BlurUtil;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,17 +31,22 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 /**
- * 全局海报背景：取当前主视觉的海报，缩到很小 → 盒式模糊 → 铺满整屏，
- * 上面盖一层自上而下加深的暗色渐变，保证文字与卡片依然清晰。
+ * 全局海报背景：取当前主视觉的图，轻度虚化后铺满整屏，
+ * 再压一层自上而下加深的暗色渐变，保证文字与卡片依然清晰。
  *
- * 只在小图上做模糊（约 200px 宽），再交给 GPU 拉伸，电视盒子也不卡；
+ * 模糊很轻（保留画面构图，接近 MoviePilot 那种「看得出是电影画面」的观感），
+ * 而且在缩小的图上算，再交给 GPU 拉伸，电视盒子也不卡。
  * 换图时两张 ImageView 交叉淡入，不会闪黑。
  */
 public class PosterBackdrop extends FrameLayout {
 
-    private static final int SAMPLE_W = 200;   // 模糊前先缩到这个宽度
-    private static final int BLUR_R = 10;
+    private static final int SAMPLE_W = 420;   // 模糊前先缩到这个宽度（太小就糊成一团色块）
+    private static final int BLUR_R = 7;
     private static final int BLUR_PASSES = 2;
+
+    /** 暗色蒙层：上浅下深；同一组颜色也用于烘焙登录页缓存图 */
+    private static final int[] SCRIM = {0x73070A10, 0x8C070A10, 0xB3070A10};
+    private static final String CACHE_NAME = "backdrop_cover.jpg";
 
     private final ImageView a;
     private final ImageView b;
@@ -65,11 +77,8 @@ public class PosterBackdrop extends FrameLayout {
             addView(iv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
 
-        // 暗色蒙层：上方 55%（还能看出画面），下方 82%（卡片与文字压得住）
         View scrim = new View(c);
-        GradientDrawable g = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x8C070A10, 0xAD070A10, 0xD1070A10});
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, SCRIM);
         g.setShape(GradientDrawable.RECTANGLE);
         scrim.setBackgroundDrawable(g);
         addView(scrim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -96,7 +105,7 @@ public class PosterBackdrop extends FrameLayout {
         return enabled;
     }
 
-    /** 背景跟随这张海报；同一张不重复下载 */
+    /** 背景跟随这张图；同一张不重复下载 */
     public void showPoster(String url) {
         if (!enabled || url == null || url.isEmpty()) return;
         if (url.equals(currentUrl)) return;
@@ -105,37 +114,42 @@ public class PosterBackdrop extends FrameLayout {
         final OkHttpClient c = client;
 
         pool.execute(() -> {
-            Bitmap small = null;
+            Bitmap out = null;
             try {
                 Request req = new Request.Builder().url(url).build();
                 Response resp = (c != null ? c : new OkHttpClient()).newCall(req).execute();
                 if (!resp.isSuccessful() || resp.body() == null) return;
-                InputStream in = resp.body().byteStream();
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inJustDecodeBounds = true;
-                byte[] bytes = readAll(in);
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+                byte[] bytes = readAll(resp.body().byteStream());
+
+                BitmapFactory.Options probe = new BitmapFactory.Options();
+                probe.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, probe);
                 int sample = 1;
-                while (o.outWidth / (sample * 2) >= SAMPLE_W) sample *= 2;
+                while (probe.outWidth / (sample * 2) >= SAMPLE_W) sample *= 2;
+
                 BitmapFactory.Options o2 = new BitmapFactory.Options();
                 o2.inSampleSize = sample;
                 Bitmap raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
                 if (raw == null) return;
+
                 int w = SAMPLE_W;
                 int h = Math.max(1, raw.getHeight() * w / raw.getWidth());
-                small = Bitmap.createScaledBitmap(raw, w, h, true);
+                Bitmap small = Bitmap.createScaledBitmap(raw, w, h, true);
                 if (small != raw) raw.recycle();
-                small = BlurUtil.blur(small, BLUR_R, BLUR_PASSES);
+                out = BlurUtil.blur(small, BLUR_R, BLUR_PASSES);
+                if (out != small) small.recycle();
+
+                saveForLogin(out);
             } catch (Throwable ignored) {
             }
-            final Bitmap out = small;
-            if (out == null) return;
+            final Bitmap bmp = out;
+            if (bmp == null) return;
             ui.post(() -> {
                 if (myToken != token || !enabled) {
-                    out.recycle();
+                    bmp.recycle();
                     return;
                 }
-                apply(out);
+                apply(bmp);
             });
         });
     }
@@ -147,6 +161,47 @@ public class PosterBackdrop extends FrameLayout {
         in.animate().alpha(1f).setDuration(650).start();
         oldFg.animate().alpha(0f).setDuration(650).start();
         showA = !showA;
+    }
+
+    // ==================== 登录页复用同一张图 ====================
+
+    static File cachedCoverFile(Context c) {
+        return new File(c.getCacheDir(), CACHE_NAME);
+    }
+
+    /** 把「已模糊 + 已压暗」的成品存一份，登录页直接当背景用 */
+    private void saveForLogin(Bitmap blurred) {
+        try {
+            int w = blurred.getWidth();
+            int h = blurred.getHeight();
+            Bitmap composed = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(composed);
+            cv.drawBitmap(blurred, 0, 0, null);
+            Paint p = new Paint();
+            p.setShader(new LinearGradient(0, 0, 0, h, SCRIM, null, Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, h, p);
+
+            FileOutputStream fos = new FileOutputStream(cachedCoverFile(getContext()));
+            composed.compress(Bitmap.CompressFormat.JPEG, 88, fos);
+            fos.close();
+            composed.recycle();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 登录页：把上次缓存的海报背景贴到根布局上，没有缓存就保持原来的纯色底 */
+    public static boolean applyCachedTo(View root) {
+        if (root == null) return false;
+        try {
+            File f = cachedCoverFile(root.getContext());
+            if (!f.exists() || f.length() < 1024) return false;
+            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bmp == null) return false;
+            root.setBackgroundDrawable(new BitmapDrawable(root.getResources(), bmp));
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static byte[] readAll(InputStream in) throws java.io.IOException {

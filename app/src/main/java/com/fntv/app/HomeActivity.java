@@ -3912,14 +3912,58 @@ public class HomeActivity extends AppCompatActivity {
         return !"0".equals(prefs.getString(PREF_BACKDROP, "1"));
     }
 
-    /** 把当前主视觉的海报交给背景层（同图会自己跳过） */
+    /** 接口给的 16:9 背景大图路径（媒体库元数据里就有，有则优先用，构图比竖版海报好得多） */
+    private final java.util.Map<String, String> backdropPathCache = new java.util.HashMap<>();
+    private final java.util.Set<String> backdropPathLoading = new java.util.HashSet<>();
+
+    /** 把当前主视觉的图交给背景层（同图会自己跳过） */
     private void applyBackdropFor(PlayListItem item) {
         if (item == null) return;
         lastBackdropItem = item;
         if (posterBackdrop == null || !backdropEnabled()) return;
-        String url = makePosterUrl(heroPosterPath(item), 640);
-        if (url == null) return;
-        posterBackdrop.showPoster(url);
+
+        String path = item.guid == null ? null : backdropPathCache.get(item.guid);
+        if (path == null && item.guid != null) {
+            requestBackdropPath(item);          // 异步补一张横版背景，先用海报顶上
+            path = heroPosterPath(item);
+            String posterUrl = makePosterUrl(path, 640);
+            if (posterUrl != null) posterBackdrop.showPoster(posterUrl);
+            return;
+        }
+        String url = makePosterUrl(path, 960);
+        if (url != null) posterBackdrop.showPoster(url);
+    }
+
+    /** 详情接口里带 backdrops（16:9 背景大图），每个条目只问一次 */
+    private void requestBackdropPath(final PlayListItem item) {
+        if (item == null || item.guid == null) return;
+        if (!backdropPathLoading.add(item.guid)) return;
+        java.util.Map<String, String> body = new java.util.HashMap<>();
+        body.put("item_guid", item.guid);
+        apiManager.getApi().getPlayInfo(body).enqueue(new Callback<ApiResponse<PlayInfoResponse>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<PlayInfoResponse>> call,
+                                   Response<ApiResponse<PlayInfoResponse>> response) {
+                backdropPathLoading.remove(item.guid);
+                try {
+                    if (!response.isSuccessful() || response.body() == null
+                            || response.body().data == null || response.body().data.item == null) return;
+                    String bd = response.body().data.item.backdrops;
+                    if (bd == null || bd.trim().isEmpty()) return;
+                    backdropPathCache.put(item.guid, bd.trim());
+                    // 还是当前主视觉就立刻换上横版背景
+                    if (lastBackdropItem != null && item.guid.equals(lastBackdropItem.guid)) {
+                        String url = makePosterUrl(bd.trim(), 960);
+                        if (url != null && posterBackdrop != null) posterBackdrop.showPoster(url);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            @Override
+            public void onFailure(Call<ApiResponse<PlayInfoResponse>> call, Throwable t) {
+                backdropPathLoading.remove(item.guid);
+            }
+        });
     }
 
     private void toggleBackdrop() {

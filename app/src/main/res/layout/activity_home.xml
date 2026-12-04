@@ -462,7 +462,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="用当前主视觉的海报做整屏虚化背景，切换主视觉时自动换图；关闭后是纯深色底。"
+                            android:text="用当前主视觉的横版背景图（没有则用海报）做整屏虚化背景，切换主视觉时自动换图；关闭后是纯深色底。"
                             android:textColor="@color/text_hint"
                             android:textSize="11sp" />
 

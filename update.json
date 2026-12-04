@@ -1,13 +1,13 @@
 {
-  "versionCode": 21,
-  "versionName": "1.1.20",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
-  "changelog": "1. 新增全局海报背景：当前主视觉的海报虚化后铺满整屏，换主视觉时自动交叉淡入换图\n2. 背景跟随主视觉轮播，配上下渐变暗色蒙层，文字与卡片依旧清晰\n3. 设置 → 外观 → 海报背景，可随时开启/关闭，关闭后回到纯深色底",
+  "versionCode": 22,
+  "versionName": "1.1.21",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.21/FnOSTV_v1.1.21.apk",
+  "changelog": "1. 虚化大幅减淡：采样宽度 200→420、模糊半径 10→7，遮罩 55~82% → 45~70%，现在能清楚看出电影画面\n2. 背景图优先用接口给的 16:9 横版背景大图（backdrops），没有才退回竖版海报，构图更完整\n3. 登录页也有背景了：复用上次缓存的成品图，登录卡改为半透明玻璃，能透出画面",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.20/FnOSTV_v1.1.20.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.21/FnOSTV_v1.1.21.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.21/FnOSTV_v1.1.21.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.21/FnOSTV_v1.1.21.apk"
   ],
-  "sha256": "e20ce1f78db525394623475a54cfae7c5c0fc910be5c6f9b6ec51eeb5fd7eabe"
+  "sha256": "62eac1adaa84e183e2de15b21b91cf9bdd7b53261a59ab315d7934ad560bdebe"
 }

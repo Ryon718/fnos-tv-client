@@ -79,6 +79,10 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         applyEdgeToEdge();
 
+        // 登录页也铺一层海报背景：用上次在首页缓存下来的那张（模糊+压暗已烘好）
+        View loginRoot = findViewById(R.id.loginRoot);
+        if (loginRoot != null) PosterBackdrop.applyCachedTo(loginRoot);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(Color.TRANSPARENT);
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
