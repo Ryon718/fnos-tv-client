@@ -1,13 +1,13 @@
 {
-  "versionCode": 10,
-  "versionName": "1.0.9",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.9/FnOSTV_v1.0.9.apk",
-  "changelog": "1. 选中描边从「整张卡一圈白框」改成只贴画面（跟官方一致），不再多出一圈白边\n2. 行首/行尾卡片放大时整行自动让位，左边的描边和画面不会被裁掉，也不压住旁边卡片\n3. 描边圆角与海报对齐，聚焦更干净",
+  "versionCode": 11,
+  "versionName": "1.1.0",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.0/FnOSTV_v1.1.0.apk",
+  "changelog": "1. 首页各分区（电视剧/电影/动漫/TOP250/直播）的选中描边修好：容器不再裁掉放大后的边框，行首行尾自动让位\n2. 评分统一保留一位小数（6.333253261743451 → 6.3），首页、列表、详情、角标全部生效\n3. 海报圆角与描边圆角对齐，选中框四边完整",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.9/FnOSTV_v1.0.9.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.9/FnOSTV_v1.0.9.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.0.9/FnOSTV_v1.0.9.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.0/FnOSTV_v1.1.0.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.0/FnOSTV_v1.1.0.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.0/FnOSTV_v1.1.0.apk"
   ],
-  "sha256": "a7f4e3a7499425d2227cdf328416b1978d3faa71ca6a4577ef736a7547fdf69c"
+  "sha256": "128e4d2a43217e36fa95009b2e7a451ea651e4ace9d1aa17fbc937a42bd60b9f"
 }

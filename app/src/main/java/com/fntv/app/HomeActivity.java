@@ -148,6 +148,9 @@ public class HomeActivity extends AppCompatActivity {
         libTabRow = null;
         libTabScroll = null;
         homeScroll = findViewById(R.id.homeScroll);
+        moviesContainer.setClipChildren(false);
+        moviesContainer.setClipToPadding(false);
+        if (homeScroll != null) homeScroll.setClipChildren(false);
         setupFocusCenter();
         tvHomeClock = findViewById(R.id.tvHomeClock);
         tvAccountName = findViewById(R.id.tvAccountName);
@@ -395,6 +398,8 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             previewBox.setOrientation(LinearLayout.VERTICAL);
             previewBox.setPadding(6, 0, 6, 0);
+            previewBox.setClipChildren(false);
+            previewBox.setClipToPadding(false);
             previewBox.setTag("preview_" + lib.guid);
             moviesContainer.addView(previewBox);
             moviesContainer.addView(makeSpacer(16));
@@ -1126,7 +1131,7 @@ public class HomeActivity extends AppCompatActivity {
         row.setPadding(sidePad(), dpToPx(10), sidePad(), dpToPx(10));
 
         for (int i = 0; i < items.size(); i++) {
-            View card = makeItemCard(items.get(i), cardW, posterH);
+            View card = makeItemCard(items.get(i), cardW, posterH, row);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW, posterH);
             lp.rightMargin = gap;
             card.setLayoutParams(lp);
@@ -1143,12 +1148,12 @@ public class HomeActivity extends AppCompatActivity {
      * 海报卡片：海报铺满整张卡（不再留一圈灰边），底部渐变遮罩上叠片名，
      * 聚焦时放大 + 描边淡入。这是本次界面重做最核心的一块。
      */
-    private View makeItemCard(PlayListItem item, int cardW, int posterH) {
+    private View makeItemCard(PlayListItem item, int cardW, int posterH, ViewGroup shiftRow) {
         FrameLayout card = new FrameLayout(this);
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.bg_media_card);
-        card.setClipChildren(true);
+        card.setClipChildren(false);
 
         RoundedImageView iv = new RoundedImageView(this);
         FrameLayout.LayoutParams ivLp = new FrameLayout.LayoutParams(
@@ -1156,7 +1161,7 @@ public class HomeActivity extends AppCompatActivity {
         iv.setLayoutParams(ivLp);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         iv.setBackgroundColor(getResources().getColor(R.color.hero_bg));
-        iv.setCornerRadius(7);
+        iv.setCornerRadius(8);
         String imgUrl = makePosterUrl(item.poster);
         if (imgUrl != null) iv.setTag(imgUrl);
         card.addView(iv);
@@ -1184,9 +1189,9 @@ public class HomeActivity extends AppCompatActivity {
         title.setText(item.title != null ? item.title : "未知");
         bottom.addView(title);
 
-        String mv = item.voteAverage;
+        String mv = formatVote(item.voteAverage);
         String m = "";
-        if (mv != null && !mv.isEmpty() && !"0".equals(mv) && !"0.0".equals(mv)) m = "★ " + mv;
+        if (!mv.isEmpty()) m = "★ " + mv;
         if ("TV".equals(item.type)) m = m.isEmpty() ? "剧集" : m + " · 剧集";
         else if ("Movie".equals(item.type)) m = m.isEmpty() ? "电影" : m + " · 电影";
         if (!m.isEmpty()) {
@@ -1208,7 +1213,7 @@ public class HomeActivity extends AppCompatActivity {
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
-        UiKit.bindCardFocus(card, ring, 1.06f);
+        UiKit.bindCardFocus(card, ring, 1.06f, shiftRow);
         return card;
     }
 
@@ -1242,8 +1247,8 @@ public class HomeActivity extends AppCompatActivity {
         thumb.addView(iv);
 
         // 评分角标（左上）
-        String vote = item.voteAverage;
-        if (vote != null && !vote.isEmpty() && !"0".equals(vote) && !"0.0".equals(vote)) {
+        String vote = formatVote(item.voteAverage);
+        if (!vote.isEmpty()) {
             TextView rate = new TextView(this);
             rate.setText(vote);
             rate.setTextSize(isLandscape() ? 12 : 10);
@@ -1335,7 +1340,7 @@ public class HomeActivity extends AppCompatActivity {
 
     private View makeItemCard(PlayListItem item) {
         int[] size = computeCardSize();
-        return makeItemCard(item, size[0], size[1]);
+        return makeItemCard(item, size[0], size[1], null);
     }
 
     private void onItemClick(PlayListItem item) {
@@ -1662,10 +1667,24 @@ public class HomeActivity extends AppCompatActivity {
         return "推荐";
     }
 
+    /** 评分统一保留一位小数：6.333253261743451 → 6.3（接口给的是一长串 double） */
+    private String formatVote(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim();
+        if (t.isEmpty()) return "";
+        try {
+            double v = Double.parseDouble(t);
+            if (v <= 0) return "";
+            return String.format(java.util.Locale.US, "%.1f", v);
+        } catch (NumberFormatException e) {
+            return "";
+        }
+    }
+
     private String heroMeta(PlayListItem item) {
         StringBuilder sb = new StringBuilder();
-        String mv = item.voteAverage;
-        if (mv != null && !mv.isEmpty() && !"0".equals(mv) && !"0.0".equals(mv)) sb.append("★ ").append(mv);
+        String mv = formatVote(item.voteAverage);
+        if (!mv.isEmpty()) sb.append("★ ").append(mv);
         if ("TV".equals(item.type)) sb.append(sb.length() > 0 ? "   ·   剧集" : "剧集");
         else if ("Movie".equals(item.type)) sb.append(sb.length() > 0 ? "   ·   电影" : "电影");
         if (item.seasonNumber > 0) sb.append("   ·   S").append(item.seasonNumber);
@@ -2531,7 +2550,7 @@ public class HomeActivity extends AppCompatActivity {
             int inRow = Math.min(cols, list.size() - idx);
             for (int c = 0; c < cols && idx + c < list.size(); c++) {
                 PlayListItem pli = list.get(idx + c);
-                View card = makeItemCard(pli, cardW, posterH);
+                View card = makeItemCard(pli, cardW, posterH, row);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW, posterH);
                 lp.rightMargin = gap;
                 card.setLayoutParams(lp);
@@ -2901,8 +2920,8 @@ public class HomeActivity extends AppCompatActivity {
                 && !infoRes.item.mediaStream.resolutions.isEmpty()) {
             metaSb.append("  /  ").append(infoRes.item.mediaStream.resolutions.get(0));
         }
-        String vote = item.voteAverage;
-        if (vote != null && !vote.isEmpty() && !"0".equals(vote) && !"0.0".equals(vote)) {
+        String vote = formatVote(item.voteAverage);
+        if (!vote.isEmpty()) {
             metaSb.append("  /  ").append(vote).append(" 分");
         }
 
@@ -3025,8 +3044,8 @@ public class HomeActivity extends AppCompatActivity {
         }
         pWrap.addView(pv);
 
-        String voteTxt = item.voteAverage;
-        if (voteTxt != null && !voteTxt.isEmpty() && !"0".equals(voteTxt) && !"0.0".equals(voteTxt)) {
+        String voteTxt = formatVote(item.voteAverage);
+        if (!voteTxt.isEmpty()) {
             TextView rb = new TextView(this);
             rb.setText(voteTxt);
             rb.setTextSize(10);
