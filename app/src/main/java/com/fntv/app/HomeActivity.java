@@ -728,7 +728,9 @@ public class HomeActivity extends AppCompatActivity {
         // 16:9 横版缩略图，电视上一屏 5 部（官方版式）
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int gap = dpToPx(isLandscape() ? 14 : 9);
-        int cols = isLandscape() ? 5 : 2;
+        int maxCols = isLandscape() ? 5 : 2;
+        int cols = Math.max(1, Math.min(maxCols, Math.max(3, items.size())));
+        cols = Math.min(cols, maxCols);
         int cardW = (screenW - sidePad() * 2 - gap * (cols - 1)) / cols;
         int posterH = cardW * 9 / 16;
 
@@ -783,7 +785,8 @@ public class HomeActivity extends AppCompatActivity {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
-        wrap.setBackgroundResource(R.drawable.bg_media_card);
+        wrap.setBackgroundResource(R.drawable.bg_card_frame);
+        wrap.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(5));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -857,10 +860,6 @@ public class HomeActivity extends AppCompatActivity {
         sub.setText(formatContinueSub(item));
         card.addView(sub);
 
-        View ring = UiKit.focusRing(this);
-        wrap.addView(ring, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         // 点击：可播放的条目直接续播，目录/剧集文件夹则进详情页选集
         final PlayListItem fi = item;
         wrap.setOnClickListener(new View.OnClickListener() {
@@ -879,7 +878,7 @@ public class HomeActivity extends AppCompatActivity {
             }
         });
 
-        UiKit.bindCardFocus(wrap, ring, 1.06f);
+        UiKit.bindCardFocus(wrap, null, 1.06f);
         return wrap;
     }
 
@@ -955,6 +954,7 @@ public class HomeActivity extends AppCompatActivity {
                         + "，缓存 " + lastContinueItems.size() + " 条");
                 if (data == null) {
                     // 刚播完返回时播放记录可能还没写入服务端：先用缓存渲染，再重试几次
+                    renderContinue(lastContinueItems);
                     refreshHero();
                     long[] delays = {1500, 3000, 6000};   // 依次重试，最多 3 次
                     if (attempt < delays.length) {
@@ -965,6 +965,7 @@ public class HomeActivity extends AppCompatActivity {
                     return;
                 }
                 lastContinueItems = data;
+                renderContinue(data);
                 refreshHero();
                 AppLog.d("Continue", "首条=" + (data.get(0).title == null ? "?" : data.get(0).title));
                 // 播放进度上报通常在返回后才写入（日志里 play/list 比 play/record 早 ~150ms），
