@@ -1,13 +1,13 @@
 {
-  "versionCode": 23,
-  "versionName": "1.1.22",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.22/FnOSTV_v1.1.22.apk",
-  "changelog": "1. 新增海报背景轮换：每 15 秒自动换一张（学 MoviePilot），背景在媒体库里循环取图，淡入切换\n2. 设置 → 外观 → 海报轮换：可选 10/15/30/60 秒或不轮换\n3. 登录页也铺上同一套背景（复用缓存的成品图），登录卡改半透明玻璃\n4. 虚化减轻、优先用 16:9 横版背景大图（1.1.21 的改动一并带在这版里）",
+  "versionCode": 24,
+  "versionName": "1.1.23",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
+  "changelog": "1. 新增背景虚化调节：设置 → 外观 → 背景虚化，可选 轻 / 中 / 强\n2. 默认改为「轻」：采样宽度 720px、模糊半径 3（原来 420px / 半径 7），画面上基本能看清内容，不再糊成一片\n3. 切换等级立刻按新参数重绘当前背景，不用等下一轮换图",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.22/FnOSTV_v1.1.22.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.22/FnOSTV_v1.1.22.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.22/FnOSTV_v1.1.22.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk"
   ],
-  "sha256": "7f3b6528b902a18decdb381917bbcb1fbb97a234124ed30c91dd6e86859633b2"
+  "sha256": "b930f37cc406d0c0b09579caeef19b446e6cea1040df6bb72bae142c1120b4d5"
 }

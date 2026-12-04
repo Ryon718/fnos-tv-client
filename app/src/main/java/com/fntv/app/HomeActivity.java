@@ -39,14 +39,17 @@ public class HomeActivity extends AppCompatActivity {
     private TextView tvSettingUsername, tvSettingServer, tvDecoderValue, tvDanmuUrl;
     private Button btnLogout, btnFeedback, btnExportLog;
     private UpdateManager updateManager;
-    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime, rlBackdrop, rlBackdropRotate;
-    private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue, tvBackdropRotateValue;
+    private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime,
+            rlBackdrop, rlBackdropBlur, rlBackdropRotate;
+    private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue,
+            tvBackdropBlurValue, tvBackdropRotateValue;
     /** 全局海报背景层（设置里可关） */
     private PosterBackdrop posterBackdrop;
     /** 当前主视觉对应的条目，用来在开关切换时重放背景 */
     private PlayListItem lastBackdropItem;
     private static final String PREF_BACKDROP = "bg_poster";
     private static final String PREF_BACKDROP_ROTATE = "bg_poster_rotate";
+    private static final String PREF_BACKDROP_BLUR = "bg_poster_blur";
     /** 背景轮换候选池（去重、限量），以及当前轮到的位置 */
     private final java.util.List<PlayListItem> backdropPool = new java.util.ArrayList<>();
     private int backdropIndex = 0;
@@ -208,11 +211,14 @@ public class HomeActivity extends AppCompatActivity {
 
         rlBackdrop = findViewById(R.id.rlBackdrop);
         tvBackdropValue = findViewById(R.id.tvBackdropValue);
+        rlBackdropBlur = findViewById(R.id.rlBackdropBlur);
+        tvBackdropBlurValue = findViewById(R.id.tvBackdropBlurValue);
         rlBackdropRotate = findViewById(R.id.rlBackdropRotate);
         tvBackdropRotateValue = findViewById(R.id.tvBackdropRotateValue);
         posterBackdrop = findViewById(R.id.posterBackdrop);
         if (posterBackdrop != null) {
             posterBackdrop.bindClient(apiManager != null ? apiManager.getClient() : null);
+            posterBackdrop.setBlurLevel(backdropBlurLevel());
             posterBackdrop.setEnabledState(backdropEnabled());
             posterBackdrop.setVisibility(backdropEnabled() ? View.VISIBLE : View.GONE);
         }
@@ -3944,6 +3950,37 @@ public class HomeActivity extends AppCompatActivity {
         return !"0".equals(prefs.getString(PREF_BACKDROP, "1"));
     }
 
+    /** 虚化强度：0 轻（默认）/ 1 中 / 2 强 */
+    private int backdropBlurLevel() {
+        try {
+            return Math.max(0, Math.min(2, Integer.parseInt(prefs.getString(PREF_BACKDROP_BLUR, "0"))));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private String blurLabel() {
+        switch (backdropBlurLevel()) {
+            case 1:  return "中";
+            case 2:  return "强";
+            default: return "轻";
+        }
+    }
+
+    private void showBlurDialog() {
+        final String[] labels = {"轻（默认，看得出画面）", "中", "强（糊一些，更安静）"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("背景虚化")
+                .setSingleChoiceItems(labels, backdropBlurLevel(), (d, which) -> {
+                    prefs.edit().putString(PREF_BACKDROP_BLUR, String.valueOf(which)).apply();
+                    if (tvBackdropBlurValue != null) tvBackdropBlurValue.setText(blurLabel());
+                    if (posterBackdrop != null) posterBackdrop.setBlurLevel(which);
+                    d.dismiss();
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
     private String rotateLabel() {
         int sec = backdropRotateSeconds();
         if (sec <= 0) return "不轮换";
@@ -4092,6 +4129,8 @@ public class HomeActivity extends AppCompatActivity {
         // 外观：海报背景开关 + 轮换间隔
         if (tvBackdropValue != null) tvBackdropValue.setText(backdropEnabled() ? "开启" : "关闭");
         if (rlBackdrop != null) rlBackdrop.setOnClickListener(v -> toggleBackdrop());
+        if (tvBackdropBlurValue != null) tvBackdropBlurValue.setText(blurLabel());
+        if (rlBackdropBlur != null) rlBackdropBlur.setOnClickListener(v -> showBlurDialog());
         if (tvBackdropRotateValue != null) tvBackdropRotateValue.setText(rotateLabel());
         if (rlBackdropRotate != null) rlBackdropRotate.setOnClickListener(v -> showRotateDialog());
 

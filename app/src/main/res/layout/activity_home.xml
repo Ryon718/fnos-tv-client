@@ -459,6 +459,35 @@
                         </RelativeLayout>
 
                         <RelativeLayout
+                            android:id="@+id/rlBackdropBlur"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_row_focus"
+                            android:focusable="true"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_centerVertical="true"
+                                android:text="背景虚化"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tvBackdropBlurValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentRight="true"
+                                android:layout_centerVertical="true"
+                                android:text="轻"
+                                android:textColor="@color/colorAccent"
+                                android:textSize="13sp" />
+                        </RelativeLayout>
+
+                        <RelativeLayout
                             android:id="@+id/rlBackdropRotate"
                             android:layout_width="match_parent"
                             android:layout_height="52dp"

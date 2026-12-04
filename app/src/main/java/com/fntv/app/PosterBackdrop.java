@@ -40,8 +40,13 @@ import okhttp3.Response;
  */
 public class PosterBackdrop extends FrameLayout {
 
-    private static final int SAMPLE_W = 420;   // 模糊前先缩到这个宽度（太小就糊成一团色块）
-    private static final int BLUR_R = 7;
+    /** 虚化强度：0 轻（默认）、1 中、2 强。采样越宽 / 半径越小 → 越能看出画面细节 */
+    public static final int LEVEL_LIGHT = 0;
+    public static final int LEVEL_MEDIUM = 1;
+    public static final int LEVEL_STRONG = 2;
+
+    private static final int[] LV_SAMPLE = {720, 560, 420};   // 模糊前先缩到这个宽度
+    private static final int[] LV_RADIUS = {3, 5, 7};
     private static final int BLUR_PASSES = 2;
 
     /** 暗色蒙层：上浅下深；同一组颜色也用于烘焙登录页缓存图 */
@@ -66,6 +71,9 @@ public class PosterBackdrop extends FrameLayout {
 
     private OkHttpClient client;
     private String currentUrl;
+    /** 上一次显示过的图（切换虚化等级时用它重绘，不用等下一次轮换） */
+    private String lastUrl;
+    private volatile int blurLevel = LEVEL_LIGHT;
     /** 递增令牌：只有最后一次请求的结果会上屏，防止连续切图时旧图覆盖新图 */
     private int token = 0;
     private boolean enabled = true;
@@ -114,14 +122,35 @@ public class PosterBackdrop extends FrameLayout {
         return enabled;
     }
 
+    /** 调整虚化强度：立刻按新参数重绘当前这张图（已算好的旧结果作废） */
+    public void setBlurLevel(int level) {
+        int lv = Math.max(LEVEL_LIGHT, Math.min(LEVEL_STRONG, level));
+        if (lv == blurLevel && currentUrl == null) { blurLevel = lv; return; }
+        boolean changed = lv != blurLevel;
+        blurLevel = lv;
+        if (!changed) return;
+        done.evictAll();
+        if (lastUrl != null) {
+            currentUrl = null;          // 允许同一张图重新进队列
+            showPoster(lastUrl);
+        }
+    }
+
+    public int getBlurLevel() {
+        return blurLevel;
+    }
+
     /** 背景跟随这张图；同一张不重复下载 */
     public void showPoster(String url) {
         if (!enabled || url == null || url.isEmpty()) return;
         if (url.equals(currentUrl)) return;
         currentUrl = url;
+        lastUrl = url;
         final int myToken = ++token;
+        final int lv = blurLevel;
+        final String key = url + "@" + lv;
 
-        Bitmap hit = done.get(url);
+        Bitmap hit = done.get(key);
         if (hit != null && !hit.isRecycled()) {
             apply(hit);
             return;
@@ -140,22 +169,23 @@ public class PosterBackdrop extends FrameLayout {
                 BitmapFactory.Options probe = new BitmapFactory.Options();
                 probe.inJustDecodeBounds = true;
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.length, probe);
+                int sampleW = LV_SAMPLE[lv];
                 int sample = 1;
-                while (probe.outWidth / (sample * 2) >= SAMPLE_W) sample *= 2;
+                while (probe.outWidth / (sample * 2) >= sampleW) sample *= 2;
 
                 BitmapFactory.Options o2 = new BitmapFactory.Options();
                 o2.inSampleSize = sample;
                 Bitmap raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
                 if (raw == null) return;
 
-                int w = SAMPLE_W;
+                int w = sampleW;
                 int h = Math.max(1, raw.getHeight() * w / raw.getWidth());
                 Bitmap small = Bitmap.createScaledBitmap(raw, w, h, true);
                 if (small != raw) raw.recycle();
-                out = BlurUtil.blur(small, BLUR_R, BLUR_PASSES);
+                out = BlurUtil.blur(small, LV_RADIUS[lv], BLUR_PASSES);
                 if (out != small) small.recycle();
 
-                if (out != null) done.put(url, out);
+                if (out != null) done.put(key, out);
                 saveForLogin(out);
             } catch (Throwable ignored) {
             }
