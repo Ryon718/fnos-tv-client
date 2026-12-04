@@ -4855,6 +4855,9 @@ public class HomeActivity extends AppCompatActivity {
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         tv.setPadding(pad, pad, pad, pad);
         ScrollView sv = new ScrollView(this);
+        // 电视端：让滚动容器自己拿焦点，遥控器上下键才能翻页
+        sv.setFocusable(true);
+        sv.setFocusableInTouchMode(false);
         sv.addView(tv, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         new android.app.AlertDialog.Builder(this)
