@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
+import android.util.LruCache;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -31,22 +32,20 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 /**
- * 全局海报背景：取当前主视觉的图，轻度虚化后铺满整屏，
+ * 全局海报背景：取当前主视觉的图（优先 16:9 横版大图），按设置的强度虚化后铺满整屏，
  * 再压一层自上而下加深的暗色渐变，保证文字与卡片依然清晰。
  *
- * 模糊很轻（保留画面构图，接近 MoviePilot 那种「看得出是电影画面」的观感），
- * 而且在缩小的图上算，再交给 GPU 拉伸，电视盒子也不卡。
- * 换图时两张 ImageView 交叉淡入，不会闪黑。
+ * 三处关键设计：
+ * 1. 下载时就要大图（调用方给 1920 宽的地址），基准图保留 1280px 宽，虚化拉到最低时画面依然清晰；
+ * 2. 基准图常驻内存，拖动虚化滑块只重算模糊、不重新下载；
+ * 3. 模糊在缩小后的图上算（盒式，整数运算），再交给 GPU 拉伸，老电视盒子也不掉帧。
  */
 public class PosterBackdrop extends FrameLayout {
 
-    /** 虚化强度：0 轻（默认）、1 中、2 强。采样越宽 / 半径越小 → 越能看出画面细节 */
-    public static final int LEVEL_LIGHT = 0;
-    public static final int LEVEL_MEDIUM = 1;
-    public static final int LEVEL_STRONG = 2;
-
-    private static final int[] LV_SAMPLE = {720, 560, 420};   // 模糊前先缩到这个宽度
-    private static final int[] LV_RADIUS = {3, 5, 7};
+    /** 基准图宽度：够 1080p 满屏用，虚化拉到 0 也不会糊 */
+    private static final int BASE_W = 1280;
+    /** 强度 100% 时在基准图上的模糊半径（拉伸到 1920 后约 40px，很柔和） */
+    private static final int MAX_RADIUS = 28;
     private static final int BLUR_PASSES = 2;
 
     /** 暗色蒙层：上浅下深；同一组颜色也用于烘焙登录页缓存图 */
@@ -60,9 +59,9 @@ public class PosterBackdrop extends FrameLayout {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
 
-    /** 已算好的模糊图（按 URL 缓存），轮换回到同一张时直接复用，不再下载 */
-    private final android.util.LruCache<String, Bitmap> done =
-            new android.util.LruCache<String, Bitmap>(6) {
+    /** 已算好的成品（key = url@半径），轮换回到同一张时直接复用 */
+    private final LruCache<String, Bitmap> done =
+            new LruCache<String, Bitmap>(3) {
                 @Override
                 protected int sizeOf(String key, Bitmap b) {
                     return b.getByteCount();
@@ -71,10 +70,15 @@ public class PosterBackdrop extends FrameLayout {
 
     private OkHttpClient client;
     private String currentUrl;
-    /** 上一次显示过的图（切换虚化等级时用它重绘，不用等下一次轮换） */
+    /** 上一次显示过的图（改虚化强度时用它重绘，不用等下一轮换图） */
     private String lastUrl;
-    private volatile int blurLevel = LEVEL_LIGHT;
-    /** 递增令牌：只有最后一次请求的结果会上屏，防止连续切图时旧图覆盖新图 */
+    /** 基准图（未模糊、已缩到 BASE_W），拖动滑块时从它重算，不再走网络 */
+    private Bitmap srcBmp;
+    private String srcUrl;
+
+    /** 0~100，越大越糊；默认 18 相当于「轻微虚化」 */
+    private volatile int blurProgress = 18;
+    /** 递增令牌：只有最后一次请求的结果会上屏，防止连续调参时旧图覆盖新图 */
     private int token = 0;
     private boolean enabled = true;
 
@@ -122,23 +126,32 @@ public class PosterBackdrop extends FrameLayout {
         return enabled;
     }
 
-    /** 调整虚化强度：立刻按新参数重绘当前这张图（已算好的旧结果作废） */
-    public void setBlurLevel(int level) {
-        int lv = Math.max(LEVEL_LIGHT, Math.min(LEVEL_STRONG, level));
-        if (lv == blurLevel && currentUrl == null) { blurLevel = lv; return; }
-        boolean changed = lv != blurLevel;
-        blurLevel = lv;
-        if (!changed) return;
-        done.evictAll();
-        if (lastUrl != null) {
-            currentUrl = null;          // 允许同一张图重新进队列
-            showPoster(lastUrl);
+    // ==================== 虚化强度（0~100 连续可调） ====================
+
+    public int getBlurProgress() {
+        return blurProgress;
+    }
+
+    /** 0 = 不虚化（原图），100 = 最柔 */
+    public void setBlurProgress(int progress) {
+        int p = Math.max(0, Math.min(100, progress));
+        if (p == blurProgress) return;
+        blurProgress = p;
+        done.evictAll();                 // 旧的模糊结果都作废（半径变了）
+        if (!enabled || lastUrl == null) return;
+        currentUrl = null;               // 允许同一张图重新渲染
+        if (srcBmp != null && lastUrl.equals(srcUrl)) {
+            renderFromSource();
+        } else {
+            showPoster(lastUrl);         // 基准图不在内存里，重新取一次
         }
     }
 
-    public int getBlurLevel() {
-        return blurLevel;
+    private int radiusFor(int progress) {
+        return Math.round(progress / 100f * MAX_RADIUS);
     }
+
+    // ==================== 显示 ====================
 
     /** 背景跟随这张图；同一张不重复下载 */
     public void showPoster(String url) {
@@ -146,9 +159,8 @@ public class PosterBackdrop extends FrameLayout {
         if (url.equals(currentUrl)) return;
         currentUrl = url;
         lastUrl = url;
-        final int myToken = ++token;
-        final int lv = blurLevel;
-        final String key = url + "@" + lv;
+        final int radius = radiusFor(blurProgress);
+        final String key = url + "@" + radius;
 
         Bitmap hit = done.get(key);
         if (hit != null && !hit.isRecycled()) {
@@ -156,10 +168,15 @@ public class PosterBackdrop extends FrameLayout {
             return;
         }
 
-        final OkHttpClient c = client;
+        // 基准图已经在内存里（比如刚换过强度），直接重算模糊，不下载
+        if (srcBmp != null && url.equals(srcUrl)) {
+            renderFromSource();
+            return;
+        }
 
+        final OkHttpClient c = client;
         pool.execute(() -> {
-            Bitmap out = null;
+            Bitmap src = null;
             try {
                 Request req = new Request.Builder().url(url).build();
                 Response resp = (c != null ? c : new OkHttpClient()).newCall(req).execute();
@@ -169,31 +186,64 @@ public class PosterBackdrop extends FrameLayout {
                 BitmapFactory.Options probe = new BitmapFactory.Options();
                 probe.inJustDecodeBounds = true;
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.length, probe);
-                int sampleW = LV_SAMPLE[lv];
                 int sample = 1;
-                while (probe.outWidth / (sample * 2) >= sampleW) sample *= 2;
+                while (probe.outWidth / (sample * 2) >= BASE_W) sample *= 2;
 
                 BitmapFactory.Options o2 = new BitmapFactory.Options();
                 o2.inSampleSize = sample;
+                o2.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 Bitmap raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
                 if (raw == null) return;
 
-                int w = sampleW;
+                int w = Math.min(BASE_W, raw.getWidth());
                 int h = Math.max(1, raw.getHeight() * w / raw.getWidth());
-                Bitmap small = Bitmap.createScaledBitmap(raw, w, h, true);
-                if (small != raw) raw.recycle();
-                out = BlurUtil.blur(small, LV_RADIUS[lv], BLUR_PASSES);
-                if (out != small) small.recycle();
+                if (w == raw.getWidth()) {
+                    src = raw;
+                } else {
+                    src = Bitmap.createScaledBitmap(raw, w, h, true);
+                    if (src != raw) raw.recycle();
+                }
+            } catch (Throwable ignored) {
+            }
+            final Bitmap base = src;
+            if (base == null) return;
+            ui.post(() -> {
+                if (!enabled) return;
+                if (srcBmp != null && srcBmp != base) srcBmp.recycle();
+                srcBmp = base;
+                srcUrl = url;
+                renderFromSource();
+            });
+        });
+    }
 
-                if (out != null) done.put(key, out);
-                saveForLogin(out);
+    /** 用内存里的基准图按当前强度重算一版（异步，不走网络） */
+    private void renderFromSource() {
+        final Bitmap base = srcBmp;
+        if (base == null || base.isRecycled() || lastUrl == null) return;
+        final int radius = radiusFor(blurProgress);
+        final String key = lastUrl + "@" + radius;
+        final int myToken = ++token;
+
+        Bitmap hit = done.get(key);
+        if (hit != null && !hit.isRecycled()) {
+            apply(hit);
+            return;
+        }
+
+        pool.execute(() -> {
+            Bitmap out = null;
+            try {
+                out = radius <= 0 ? base : BlurUtil.blur(base, radius, BLUR_PASSES);
             } catch (Throwable ignored) {
             }
             final Bitmap bmp = out;
             if (bmp == null) return;
             ui.post(() -> {
-                if (myToken != token || !enabled) return;   // 交给缓存回收，别在别处还在用时 recycle
+                if (myToken != token || !enabled || bmp.isRecycled()) return;
                 apply(bmp);
+                if (bmp != base) done.put(key, bmp);
+                saveForLogin(bmp);
             });
         });
     }
@@ -226,7 +276,7 @@ public class PosterBackdrop extends FrameLayout {
             cv.drawRect(0, 0, w, h, p);
 
             FileOutputStream fos = new FileOutputStream(cachedCoverFile(getContext()));
-            composed.compress(Bitmap.CompressFormat.JPEG, 88, fos);
+            composed.compress(Bitmap.CompressFormat.JPEG, 90, fos);
             fos.close();
             composed.recycle();
         } catch (Throwable ignored) {

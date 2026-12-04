@@ -1,13 +1,13 @@
 {
-  "versionCode": 24,
-  "versionName": "1.1.23",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
-  "changelog": "1. 新增背景虚化调节：设置 → 外观 → 背景虚化，可选 轻 / 中 / 强\n2. 默认改为「轻」：采样宽度 720px、模糊半径 3（原来 420px / 半径 7），画面上基本能看清内容，不再糊成一片\n3. 切换等级立刻按新参数重绘当前背景，不用等下一轮换图",
+  "versionCode": 25,
+  "versionName": "1.1.24",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.24/FnOSTV_v1.1.24.apk",
+  "changelog": "1. 背景清晰度大幅提升：背景图申请宽度 960 → 1920（等于 fnOS 刮削的原图，也就是 TMDB 的 1920×1080 横版图），主视觉 900 → 1280\n2. 基准图保留 1280px 宽，虚化拉到最低就是清晰画面；不再先把图缩到几百像素再放大\n3. 虚化改为进度条：设置 → 外观 → 背景虚化，0~100 连续可调，拖动时实时预览（不重新下载，只重算模糊）",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.23/FnOSTV_v1.1.23.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.24/FnOSTV_v1.1.24.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.24/FnOSTV_v1.1.24.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.24/FnOSTV_v1.1.24.apk"
   ],
-  "sha256": "b930f37cc406d0c0b09579caeef19b446e6cea1040df6bb72bae142c1120b4d5"
+  "sha256": "d44d5622f88765b69c837251c17cb29caab58b1fde2aeaead2393de6ebf90fba"
 }

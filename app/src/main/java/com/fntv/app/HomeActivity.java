@@ -218,7 +218,7 @@ public class HomeActivity extends AppCompatActivity {
         posterBackdrop = findViewById(R.id.posterBackdrop);
         if (posterBackdrop != null) {
             posterBackdrop.bindClient(apiManager != null ? apiManager.getClient() : null);
-            posterBackdrop.setBlurLevel(backdropBlurLevel());
+            posterBackdrop.setBlurProgress(backdropBlurProgress());
             posterBackdrop.setEnabledState(backdropEnabled());
             posterBackdrop.setVisibility(backdropEnabled() ? View.VISIBLE : View.GONE);
         }
@@ -2118,7 +2118,7 @@ public class HomeActivity extends AppCompatActivity {
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setCornerRadius(8);
         poster.setBackgroundColor(getResources().getColor(R.color.hero_bg));
-        String url = makePosterUrl(heroPosterPath(item), isLandscape() ? 900 : 640);
+        String url = makePosterUrl(heroPosterPath(item), isLandscape() ? 1280 : 720);
         if (url != null) poster.setTag(url);
         page.addView(poster);
 
@@ -3950,35 +3950,105 @@ public class HomeActivity extends AppCompatActivity {
         return !"0".equals(prefs.getString(PREF_BACKDROP, "1"));
     }
 
-    /** 虚化强度：0 轻（默认）/ 1 中 / 2 强 */
-    private int backdropBlurLevel() {
+    /** 虚化强度 0~100（0 不虚化，100 最柔），默认 18 */
+    private int backdropBlurProgress() {
         try {
-            return Math.max(0, Math.min(2, Integer.parseInt(prefs.getString(PREF_BACKDROP_BLUR, "0"))));
+            return Math.max(0, Math.min(100, Integer.parseInt(prefs.getString(PREF_BACKDROP_BLUR, "18"))));
         } catch (Exception e) {
-            return 0;
+            return 18;
         }
     }
 
     private String blurLabel() {
-        switch (backdropBlurLevel()) {
-            case 1:  return "中";
-            case 2:  return "强";
-            default: return "轻";
-        }
+        int p = backdropBlurProgress();
+        if (p <= 4) return "关闭";
+        if (p <= 30) return "轻 · " + p + "%";
+        if (p <= 65) return "中 · " + p + "%";
+        return "强 · " + p + "%";
     }
 
+    /** 拖动结束后再重算背景，避免每一格都跑一次模糊 */
+    private final Runnable blurApply = new Runnable() {
+        @Override
+        public void run() {
+            if (posterBackdrop != null) posterBackdrop.setBlurProgress(backdropBlurProgress());
+        }
+    };
+
+    /** 背景虚化：进度条连续调节 */
     private void showBlurDialog() {
-        final String[] labels = {"轻（默认，看得出画面）", "中", "强（糊一些，更安静）"};
-        new android.app.AlertDialog.Builder(this)
+        final int pad = dpToPx(20);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, dpToPx(8), pad, dpToPx(4));
+
+        final TextView value = new TextView(this);
+        value.setTextSize(14);
+        value.setTextColor(0xFF4FB2F7);
+        value.setText("当前：" + blurLabel());
+        box.addView(value);
+
+        final SeekBar bar = new SeekBar(this);
+        bar.setMax(100);
+        bar.setProgress(backdropBlurProgress());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dpToPx(12);
+        box.addView(bar, lp);
+
+        TextView hint = new TextView(this);
+        hint.setTextSize(12);
+        hint.setTextColor(0xFF8A93A6);
+        hint.setText("向左更清晰，向右更柔和；只影响背景，卡片和文字不受影响。\n遥控器选中后按左右键也可以微调。");
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hp.topMargin = dpToPx(6);
+        box.addView(hint, hp);
+
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("背景虚化")
-                .setSingleChoiceItems(labels, backdropBlurLevel(), (d, which) -> {
-                    prefs.edit().putString(PREF_BACKDROP_BLUR, String.valueOf(which)).apply();
-                    if (tvBackdropBlurValue != null) tvBackdropBlurValue.setText(blurLabel());
-                    if (posterBackdrop != null) posterBackdrop.setBlurLevel(which);
-                    d.dismiss();
-                })
-                .setNegativeButton("关闭", null)
-                .show();
+                .setView(box)
+                .setPositiveButton("完成", null)
+                .setNeutralButton("恢复默认", null)
+                .create();
+
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                prefs.edit().putString(PREF_BACKDROP_BLUR, String.valueOf(progress)).apply();
+                value.setText("当前：" + blurLabel());
+                if (tvBackdropBlurValue != null) tvBackdropBlurValue.setText(blurLabel());
+                bgHandler.removeCallbacks(blurApply);
+                bgHandler.postDelayed(blurApply, 120);
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+                bgHandler.removeCallbacks(blurApply);
+                blurApply.run();
+            }
+        });
+
+        dlg.setOnShowListener(d -> {
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                bgHandler.removeCallbacks(blurApply);
+                blurApply.run();
+                dlg.dismiss();
+            });
+            dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                prefs.edit().putString(PREF_BACKDROP_BLUR, "18").apply();
+                bar.setProgress(18);
+                value.setText("当前：" + blurLabel());
+                if (tvBackdropBlurValue != null) tvBackdropBlurValue.setText(blurLabel());
+                bgHandler.removeCallbacks(blurApply);
+                blurApply.run();
+            });
+        });
+        dlg.show();
     }
 
     private String rotateLabel() {
@@ -4063,11 +4133,11 @@ public class HomeActivity extends AppCompatActivity {
         if (path == null && item.guid != null) {
             requestBackdropPath(item);          // 异步补一张横版背景，先用海报顶上
             path = heroPosterPath(item);
-            String posterUrl = makePosterUrl(path, 640);
+            String posterUrl = makePosterUrl(path, 1280);
             if (posterUrl != null) posterBackdrop.showPoster(posterUrl);
             return;
         }
-        String url = makePosterUrl(path, 960);
+        String url = makePosterUrl(path, 1920);
         if (url != null) posterBackdrop.showPoster(url);
     }
 
@@ -4090,7 +4160,7 @@ public class HomeActivity extends AppCompatActivity {
                     backdropPathCache.put(item.guid, bd.trim());
                     // 还是当前主视觉就立刻换上横版背景
                     if (lastBackdropItem != null && item.guid.equals(lastBackdropItem.guid)) {
-                        String url = makePosterUrl(bd.trim(), 960);
+                        String url = makePosterUrl(bd.trim(), 1920);
                         if (url != null && posterBackdrop != null) posterBackdrop.showPoster(url);
                     }
                 } catch (Throwable ignored) {
