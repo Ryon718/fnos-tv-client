@@ -18,9 +18,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mobile-home.jpg" width="260" alt="手机端首页">
+  <img src="docs/screenshots/mobile-home.jpg" width="250" alt="手机端首页">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/login.jpg" width="520" alt="登录页">
+  <img src="docs/screenshots/detail.jpg" width="250" alt="详情页与选集">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/login.jpg" width="470" alt="登录页">
 </p>
 
 ## 下载
