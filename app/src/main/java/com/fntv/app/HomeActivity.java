@@ -3498,7 +3498,7 @@ public class HomeActivity extends AppCompatActivity {
         // 当前集：描边高亮
         if (isCurrent) {
             View hl = new View(this);
-            hl.setBackgroundResource(R.drawable.bg_card_focus_ring);
+            hl.setBackgroundResource(R.drawable.bg_ep_current_ring);
             hl.setAlpha(0.85f);
             thumb.addView(hl, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
