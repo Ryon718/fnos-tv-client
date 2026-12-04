@@ -145,7 +145,7 @@
         android:padding="8dp"
         android:src="@drawable/ic_unlock"
         android:focusable="true"
-        android:nextFocusDown="@+id/btnInfo"
+        android:nextFocusDown="@+id/seekBar"
         android:visibility="invisible" />
 
     <!-- 控制层 (底部深色渐变区) -->
@@ -199,7 +199,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:gravity="center_vertical"
+            android:gravity="center_vertical|center_horizontal"
             android:orientation="horizontal"
             android:paddingBottom="6dp"
             android:paddingLeft="4dp"
@@ -207,9 +207,8 @@
 
             <!-- 左区：播放控制 -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -271,6 +270,7 @@
 
                 <Button android:id="@+id/btnEpisodeList"
                     android:layout_width="wrap_content" android:layout_height="40dp"
+                    android:layout_marginLeft="12dp"
                     android:background="@drawable/bg_player_chip"
 
                     android:text="选集" android:textColor="#FFF6F7FA"
@@ -290,47 +290,10 @@
                     android:minWidth="0dp" android:minHeight="0dp"
                     android:visibility="gone" />
 
-                <Button android:id="@+id/btnSkip"
-                    android:layout_width="wrap_content" android:layout_height="40dp"
-                    android:background="@drawable/bg_player_chip" android:text="片头尾"
-                    android:textColor="#FFEDEFF3" android:textSize="12sp"
-                    android:focusable="true"
-                    android:layout_marginRight="8dp" android:gravity="center"
-                    android:paddingLeft="16dp" android:paddingRight="16dp"
-                    android:minWidth="0dp" android:minHeight="0dp" />
-
-                <Button android:id="@+id/btnInfo"
-                    android:layout_width="wrap_content" android:layout_height="40dp"
-                    android:background="@drawable/bg_player_chip" android:text="信息"
-                    android:textColor="#FFEDEFF3" android:textSize="12sp"
-                    android:focusable="true"
-                    android:layout_marginRight="8dp" android:gravity="center"
-                    android:paddingLeft="16dp" android:paddingRight="16dp"
-                    android:minWidth="0dp" android:minHeight="0dp"
-                    android:nextFocusUp="@+id/btnLock"
-                    android:nextFocusRight="@+id/btnQuality" />
-
-                <Button android:id="@+id/btnQuality"
-                    android:layout_width="wrap_content" android:layout_height="40dp"
-                    android:background="@drawable/bg_player_chip" android:text="画质"
-                    android:textColor="#FFEDEFF3" android:textSize="12sp"
-                    android:focusable="true"
-                    android:layout_marginRight="8dp" android:gravity="center"
-                    android:paddingLeft="16dp" android:paddingRight="16dp"
-                    android:minWidth="0dp" android:minHeight="0dp"
-                    android:nextFocusLeft="@+id/btnInfo"
-                    android:nextFocusRight="@+id/btnBrightness" />
-
-                <Button android:id="@+id/btnBrightness"
-                    android:layout_width="wrap_content" android:layout_height="40dp"
-                    android:background="@drawable/bg_player_chip" android:text="亮度"
-                    android:textColor="#FFEDEFF3" android:textSize="12sp"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingLeft="16dp" android:paddingRight="16dp"
-                    android:minWidth="0dp" android:minHeight="0dp"
-                     />
-
+                
+                
+                
+                
             </LinearLayout>
 
         </LinearLayout>
@@ -341,9 +304,45 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:gravity="center_horizontal"
+            android:gravity="center_vertical|center_horizontal"
             android:orientation="horizontal">
 
+            <Button android:id="@+id/btnSkip"
+                    android:layout_width="wrap_content" android:layout_height="38dp"
+                    android:background="@drawable/bg_player_chip" android:text="片头尾"
+                    android:textColor="#FFEDEFF3" android:textSize="12sp"
+                    android:focusable="true"
+                    android:layout_marginRight="8dp" android:gravity="center"
+                    android:paddingLeft="16dp" android:paddingRight="16dp"
+                    android:minWidth="0dp" android:minHeight="0dp" />
+            <Button android:id="@+id/btnInfo"
+                    android:layout_width="wrap_content" android:layout_height="38dp"
+                    android:background="@drawable/bg_player_chip" android:text="信息"
+                    android:textColor="#FFEDEFF3" android:textSize="12sp"
+                    android:focusable="true"
+                    android:layout_marginRight="8dp" android:gravity="center"
+                    android:paddingLeft="16dp" android:paddingRight="16dp"
+                    android:minWidth="0dp" android:minHeight="0dp"
+                    android:nextFocusRight="@+id/btnQuality" />
+            <Button android:id="@+id/btnQuality"
+                    android:layout_width="wrap_content" android:layout_height="38dp"
+                    android:background="@drawable/bg_player_chip" android:text="画质"
+                    android:textColor="#FFEDEFF3" android:textSize="12sp"
+                    android:focusable="true"
+                    android:layout_marginRight="8dp" android:gravity="center"
+                    android:paddingLeft="16dp" android:paddingRight="16dp"
+                    android:minWidth="0dp" android:minHeight="0dp"
+                    android:nextFocusLeft="@+id/btnInfo"
+                    android:nextFocusRight="@+id/btnBrightness" />
+            <Button android:id="@+id/btnBrightness"
+                    android:layout_width="wrap_content" android:layout_height="38dp"
+                    android:background="@drawable/bg_player_chip" android:text="亮度"
+                    android:textColor="#FFEDEFF3" android:textSize="12sp"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="16dp" android:paddingRight="16dp"
+                    android:minWidth="0dp" android:minHeight="0dp"
+                     />
             <Button android:id="@+id/btnDanmu"
                 android:layout_width="wrap_content" android:layout_height="38dp"
                 android:background="@drawable/bg_player_chip" android:text="弹幕设置"
@@ -466,7 +465,7 @@
             android:textColor="#FFF"
             android:focusable="true"
             android:layout_marginTop="8dp"
-            android:nextFocusUp="@+id/btnSubtitleTrack" />
+            android:nextFocusUp="@+id/btnCloseInfo" />
     </LinearLayout>
 
 </FrameLayout>
