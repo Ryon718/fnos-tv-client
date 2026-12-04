@@ -62,6 +62,8 @@ public class UpdateManager {
             try {
                 org.json.JSONObject json = null;
                 String usedUrl = "";
+                long t0 = System.currentTimeMillis();
+                int okSources = 0;
                 String ts = new java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.CHINA).format(new java.util.Date());
                 String[] sources = updateUrls();
                 if (sources.length == 0) {
@@ -73,13 +75,15 @@ public class UpdateManager {
                     return;
                 }
                 for (String url : sources) {
+                    // 全部源都卡住时别让用户干等：给总时长设个上限
+                    if (System.currentTimeMillis() - t0 > 14000 && json != null) break;
                     try {
                         // 所有源都带时间戳，避免 raw / jsDelivr 的 CDN 缓存返回旧版本
                         url = url + (url.contains("?") ? "&" : "?") + "t=" + ts;
                         Log.d(TAG, "尝试源: " + url);
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                        c.setConnectTimeout(8000);
-                        c.setReadTimeout(8000);
+                        c.setConnectTimeout(6000);
+                        c.setReadTimeout(6000);
                         c.setInstanceFollowRedirects(true);
                         c.connect();
                         int code = c.getResponseCode();
@@ -93,6 +97,7 @@ public class UpdateManager {
                             r.close();
                             org.json.JSONObject cand = new org.json.JSONObject(sb.toString());
                             int candV = cand.optInt("versionCode", 0);
+                            okSources++;
                             // 不 break：不同源可能命中不同缓存，取 versionCode 最大的那个
                             if (json == null || candV > json.optInt("versionCode", 0)) {
                                 json = cand;
@@ -147,7 +152,8 @@ public class UpdateManager {
                 if (remoteVersion <= currentVersionCode && !isTestInstall) {
                     final int rv = remoteVersion;
                     final String rn = versionName;
-                    activity.runOnUiThread(() -> showUpToDateDialog(rn, rv));
+                    final int okc = okSources, allc = sources.length;
+                    activity.runOnUiThread(() -> showUpToDateDialog(rn, rv, okc, allc));
                     return;
                 }
 
@@ -205,7 +211,7 @@ public class UpdateManager {
     }
 
     /** 已是最新：显示当前版本、GitHub 最新版本、上次/本次检查时间 */
-    private void showUpToDateDialog(String remoteName, int remoteVersion) {
+    private void showUpToDateDialog(String remoteName, int remoteVersion, int okSources, int allSources) {
         android.content.SharedPreferences p = activity.getSharedPreferences(
                 "fntv_prefs", android.content.Context.MODE_PRIVATE);
         String last = p.getString("last_update_check", "（首次检查）");
@@ -218,7 +224,8 @@ public class UpdateManager {
                 + "（" + remoteVersion + "）\n\n"
                 + "✓ 已是最新版本\n\n"
                 + "· 上次检查：" + last + "\n"
-                + "· 本次检查：" + now;
+                + "· 本次检查：" + now + "\n"
+                + "· 更新源：" + okSources + "/" + allSources + " 个可用";
         new android.app.AlertDialog.Builder(activity)
                 .setTitle("检查更新")
                 .setMessage(msg)

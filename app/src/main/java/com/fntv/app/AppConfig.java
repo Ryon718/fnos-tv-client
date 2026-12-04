@@ -54,12 +54,17 @@ public final class AppConfig {
         String path = GITHUB_OWNER + "/" + GITHUB_REPO + "@" + BRANCH + "/update.json";
         String raw = "https://raw.githubusercontent.com/" + GITHUB_OWNER + "/" + GITHUB_REPO
                 + "/" + BRANCH + "/update.json";
+        // 发版时会把 update.json 也传一份到 Release 资产，这个地址每个版本都会变，最不可能命中旧缓存
+        String asset = "https://github.com/" + GITHUB_OWNER + "/" + GITHUB_REPO
+                + "/releases/latest/download/update.json";
         return new String[]{
-                "https://cdn.jsdelivr.net/gh/" + path,
                 "https://ghfast.top/" + raw,
                 "https://gh-proxy.com/" + raw,
+                "https://ghfast.top/" + asset,
+                "https://gh-proxy.com/" + asset,
+                raw,
                 "https://fastly.jsdelivr.net/gh/" + path,
-                raw
+                "https://cdn.jsdelivr.net/gh/" + path
         };
     }
 

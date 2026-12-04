@@ -1,0 +1,86 @@
+package com.fntv.app;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+/**
+ * 自带聚焦描边的 FrameLayout。
+ *
+ * 之前两种做法都翻过车：
+ * ① 往卡片里 addView 一个描边层 —— 后加的封面/拼贴会把它盖住（媒体库卡片只剩两条竖线）；
+ * ② 挂到 ViewOverlay —— 在部分电视 ROM 上绘制位置/裁剪不正常（边框跑进海报里、上下两条不见）。
+ *
+ * 现在直接在卡片自己的 dispatchDraw 里画：和海报共用同一块画布、同一个变换，
+ * 海报能显示的地方描边一定也显示，既不会被别的 View 盖住，也不依赖 overlay 实现。
+ */
+public class RingFrameLayout extends FrameLayout {
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+
+    /** 内缩（dp）：贴着画面边缘，但完全落在自己的边界内，父容器稍有裁剪也不会被整条吃掉 */
+    private float insetDp = 0.5f;
+    private float strokeDp = 2.5f;
+    private float radiusDp = 7.5f;
+    private int color = UiKit.RING_BLUE;
+
+    private float ringAlpha = 0f;
+    private android.animation.ValueAnimator anim;
+
+    public RingFrameLayout(Context c) {
+        super(c);
+        setWillNotDraw(false);
+    }
+
+    /** 圆角半径一般给「卡片圆角 − 内缩」，看起来才和背景同圆心 */
+    public RingFrameLayout configure(float insetDp, float strokeDp, float radiusDp, int color) {
+        this.insetDp = insetDp;
+        this.strokeDp = strokeDp;
+        this.radiusDp = radiusDp;
+        this.color = color;
+        return this;
+    }
+
+    public RingFrameLayout cornerRadius(float radiusDp) {
+        this.radiusDp = radiusDp;
+        return this;
+    }
+
+    public void animateTo(boolean show) {
+        if (anim != null) anim.cancel();
+        anim = android.animation.ValueAnimator.ofFloat(ringAlpha, show ? 1f : 0f);
+        anim.setDuration(show ? 150 : 120);
+        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        anim.addUpdateListener(a -> {
+            ringAlpha = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        anim.start();
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (ringAlpha <= 0.01f) return;
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        float d = getResources().getDisplayMetrics().density;
+        float in = insetDp * d + strokeDp * d / 2f;
+        if (w - in * 2 <= 1 || h - in * 2 <= 1) return;
+        rect.set(in, in, w - in, h - in);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(strokeDp * d);
+        paint.setColor(color);
+        paint.setAlpha((int) (255 * ringAlpha));
+        canvas.drawRoundRect(rect, radiusDp * d, radiusDp * d, paint);
+    }
+
+    /** 方便按行统一设置焦点联动 */
+    public static void bind(ViewGroup card, RingFrameLayout ring, float scale, ViewGroup shiftRow) {
+        UiKit.bindCardFocus(card, ring, scale, shiftRow);
+    }
+}

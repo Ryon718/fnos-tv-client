@@ -799,7 +799,7 @@ public class HomeActivity extends AppCompatActivity {
         wrap.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        FrameLayout thumb = new FrameLayout(this);
+        RingFrameLayout thumb = new RingFrameLayout(this);
         card.addView(thumb, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, posterH));
 
@@ -885,9 +885,7 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         // 描边只贴画面（跟官方一样），不套整张卡
-        UiKit.RingDrawable thumbRing = UiKit.ring(thumb);
-
-        UiKit.bindCardFocus(wrap, thumbRing, 1.06f, shiftRow);
+        UiKit.bindCardFocus(wrap, thumb, 1.06f, shiftRow);
         return wrap;
     }
 
@@ -1158,7 +1156,7 @@ public class HomeActivity extends AppCompatActivity {
      * 聚焦时放大 + 描边淡入。这是本次界面重做最核心的一块。
      */
     private View makeItemCard(PlayListItem item, int cardW, int posterH, ViewGroup shiftRow) {
-        FrameLayout card = new FrameLayout(this);
+        RingFrameLayout card = new RingFrameLayout(this);
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.bg_media_card);
@@ -1216,12 +1214,10 @@ public class HomeActivity extends AppCompatActivity {
             bottom.addView(meta);
         }
 
-        // 描边压在画面内沿（overlay 绘制，不会被后补的海报挡掉）
-        UiKit.RingDrawable ring = UiKit.ring(card);
-
+        // 描边由卡片自己画（和海报同一块画布，谁也盖不住，也不会跑偏）
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
-        UiKit.bindCardFocus(card, ring, 1.05f, shiftRow);
+        UiKit.bindCardFocus(card, card, 1.05f, shiftRow);
         return card;
     }
 
@@ -1229,11 +1225,11 @@ public class HomeActivity extends AppCompatActivity {
     /** 兼容旧调用：按当前屏幕尺寸生成一张卡片 */
     /** 媒体库列表卡：海报 + 评分/4K 角标 + 下方片名与「共N集 · 年份」（官方版式） */
     private View makeBrowseCard(PlayListItem item, int cardW, int posterH, ViewGroup shiftRow) {
-        FrameLayout wrap = new FrameLayout(this);
+        RingFrameLayout wrap = new RingFrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
         wrap.setBackgroundResource(R.drawable.bg_media_card);
-        wrap.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(5));
+        wrap.setClipChildren(false);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1307,6 +1303,7 @@ public class HomeActivity extends AppCompatActivity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(0xFFFFFFFF);
         title.setSingleLine(true);
+        title.setPadding(dpToPx(2), 0, dpToPx(2), 0);
         title.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(title);
 
@@ -1319,14 +1316,13 @@ public class HomeActivity extends AppCompatActivity {
         meta.setTextSize(isLandscape() ? 11 : 10);
         meta.setTextColor(0xFF8A93A6);
         meta.setSingleLine(true);
+        meta.setPadding(dpToPx(2), 0, dpToPx(2), 0);
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(meta);
 
-        UiKit.RingDrawable thumbRing = UiKit.ring(thumb);
-
         wrap.setTag(item);
         wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
-        UiKit.bindCardFocus(wrap, thumbRing, 1.05f, shiftRow);
+        UiKit.bindCardFocus(wrap, wrap, 1.05f, shiftRow);
         return wrap;
     }
 
@@ -1456,7 +1452,7 @@ public class HomeActivity extends AppCompatActivity {
     /** 媒体库封面卡：2 张海报拼贴 + 大写首字水印，下方挂库名与数量 */
     private View makeLibraryCoverCard(final MediaDbItem lib, int cardW, final boolean fromHome,
                                       ViewGroup shiftRow) {
-        FrameLayout card = new FrameLayout(this);
+        RingFrameLayout card = new RingFrameLayout(this);
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.bg_lib_cover);
@@ -1496,9 +1492,8 @@ public class HomeActivity extends AppCompatActivity {
                 browseItems(m.guid, m.title);
             }
         });
-        // 描边套整张卡（封面 + 库名条），overlay 绘制所以不会被异步补进来的封面盖住
-        UiKit.RingDrawable coverRing = UiKit.ring(card);
-        UiKit.bindCardFocus(card, coverRing, 1.03f, shiftRow);
+        // 描边套整张卡（封面 + 库名条），由卡片自己绘制，异步补进来的封面盖不住
+        UiKit.bindCardFocus(card, card, 1.03f, shiftRow);
         return card;
     }
 
@@ -3042,7 +3037,7 @@ public class HomeActivity extends AppCompatActivity {
         pRow.setGravity(Gravity.CENTER_VERTICAL);
 
         int pw = dpToPx(isLandscape() ? 84 : 72);
-        FrameLayout pWrap = new FrameLayout(this);
+        RingFrameLayout pWrap = new RingFrameLayout(this);
         LinearLayout.LayoutParams pwLp = new LinearLayout.LayoutParams(pw, pw * 3 / 2);
         pwLp.rightMargin = dpToPx(14);
         pWrap.setLayoutParams(pwLp);
@@ -3076,7 +3071,6 @@ public class HomeActivity extends AppCompatActivity {
             rlp.topMargin = dpToPx(5);
             pWrap.addView(rb, rlp);
         }
-        UiKit.RingDrawable pRing = UiKit.ring(pWrap);
         pWrap.setOnClickListener(v -> revealEpisodeSection(true));
 
         pRow.addView(pWrap);
@@ -3106,7 +3100,7 @@ public class HomeActivity extends AppCompatActivity {
         seasonCol.addView(seasonHint);
 
         pRow.addView(seasonCol);
-        UiKit.bindCardFocus(pWrap, pRing, 1.06f);
+        UiKit.bindCardFocus(pWrap, pWrap, 1.06f);
 
         info.addView(pRow);
         return playBtn;
@@ -3464,7 +3458,7 @@ public class HomeActivity extends AppCompatActivity {
         wrap.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        FrameLayout thumb = new FrameLayout(this);
+        RingFrameLayout thumb = new RingFrameLayout(this);
         col.addView(thumb, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, thumbH));
 
@@ -3579,7 +3573,6 @@ public class HomeActivity extends AppCompatActivity {
         desc.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(desc);
 
-        UiKit.RingDrawable ring = UiKit.ring(thumb);
 
         final String eg = ep.guid;
         final String et = ep.title;
@@ -3591,7 +3584,7 @@ public class HomeActivity extends AppCompatActivity {
         final long epDu = ep.duration;
         final String epPG = ep.parentGuid;
         wrap.setOnClickListener(v -> launchPlayer(eg, et, eTV, eEp, epPo, epCa, epTs, epDu, epPG));
-        UiKit.bindCardFocus(wrap, ring, 1.04f, shiftRow);
+        UiKit.bindCardFocus(wrap, thumb, 1.04f, shiftRow);
         return wrap;
     }
 
