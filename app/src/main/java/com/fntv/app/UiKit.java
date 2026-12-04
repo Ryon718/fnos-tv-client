@@ -42,7 +42,11 @@ public class UiKit {
         if (card == null) return;
         card.setOnFocusChangeListener((v, focused) -> {
             if (Build.VERSION.SDK_INT >= 21) {
-                v.setTranslationZ(focused ? dp(v, 14) : 0);
+                // Z 轴抬升跟着一起过渡，不然阴影是"啪"一下冒出来，比不动还生硬
+                v.animate()
+                        .translationZ(focused ? dp(v, 12) : 0)
+                        .setDuration(focused ? 190 : 120)
+                        .start();
             }
             if (ring != null) ring.animateTo(focused);
         });

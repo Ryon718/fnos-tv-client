@@ -884,7 +884,8 @@ public class HomeActivity extends AppCompatActivity {
             }
         });
 
-        // 描边只贴画面（跟官方一样），不套整张卡
+        // 描边只贴画面（跟官方一样），不套整张卡；聚焦时画面轻微推近
+        thumb.zoomTarget(poster);
         UiKit.bindCardFocus(wrap, thumb, 1.06f, shiftRow);
         return wrap;
     }
@@ -1215,6 +1216,7 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         // 描边由卡片自己画（和海报同一块画布，谁也盖不住，也不会跑偏）
+        card.zoomTarget(iv);
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
         UiKit.bindCardFocus(card, card, 1.05f, shiftRow);
@@ -1320,6 +1322,7 @@ public class HomeActivity extends AppCompatActivity {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(meta);
 
+        wrap.zoomTarget(iv);
         wrap.setTag(item);
         wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
         UiKit.bindCardFocus(wrap, wrap, 1.05f, shiftRow);
@@ -1564,6 +1567,14 @@ public class HomeActivity extends AppCompatActivity {
         }
         cover.addView(strip, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // 拼贴是异步补进来的，这里顺手登记给卡片，聚焦时也能跟着推近
+        if (cover.getParent() instanceof RingFrameLayout) {
+            RingFrameLayout ring = (RingFrameLayout) cover.getParent();
+            for (int i = 0; i < strip.getChildCount(); i++) {
+                View c = strip.getChildAt(i);
+                if (c instanceof RoundedImageView) ring.zoomTarget((RoundedImageView) c);
+            }
+        }
         final FrameLayout cov = cover;
         new Handler(Looper.getMainLooper()).post(() -> loadImagesLazily(cov, 0));
     }
@@ -3100,6 +3111,7 @@ public class HomeActivity extends AppCompatActivity {
         seasonCol.addView(seasonHint);
 
         pRow.addView(seasonCol);
+        pWrap.zoomTarget(pv);
         UiKit.bindCardFocus(pWrap, pWrap, 1.06f);
 
         info.addView(pRow);
@@ -3584,6 +3596,7 @@ public class HomeActivity extends AppCompatActivity {
         final long epDu = ep.duration;
         final String epPG = ep.parentGuid;
         wrap.setOnClickListener(v -> launchPlayer(eg, et, eTV, eEp, epPo, epCa, epTs, epDu, epPG));
+        thumb.zoomTarget(iv);
         UiKit.bindCardFocus(wrap, thumb, 1.04f, shiftRow);
         return wrap;
     }
