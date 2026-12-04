@@ -76,7 +76,8 @@ public class UiKit {
             animate(row, 0f);
             return;
         }
-        float extra = card.getWidth() * (scale - 1f) / 2f;
+        // 多给 6dp：放大之外再让出一点，行首那张的边框不会贴死在屏幕边上
+        float extra = card.getWidth() * (scale - 1f) / 2f + dp(card, 6);
         animate(row, idx == first ? extra : -extra);
     }
 

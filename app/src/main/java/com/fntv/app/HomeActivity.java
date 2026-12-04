@@ -1207,13 +1207,17 @@ public class HomeActivity extends AppCompatActivity {
             bottom.addView(meta);
         }
 
+        // 描边内缩 3dp：即使卡片放大后被父容器裁掉一两像素，边框依然完整
         View ring = UiKit.focusRing(this);
-        card.addView(ring, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams ringLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        int inset = dpToPx(2);
+        ringLp.setMargins(inset, inset, inset, inset);
+        card.addView(ring, ringLp);
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
-        UiKit.bindCardFocus(card, ring, 1.06f, shiftRow);
+        UiKit.bindCardFocus(card, ring, 1.05f, shiftRow);
         return card;
     }
 
@@ -1377,7 +1381,8 @@ public class HomeActivity extends AppCompatActivity {
 
     /** 全页统一左右留白：电视给 40dp，手机上 18dp */
     private int sidePad() {
-        return isLandscape() ? dpToPx(40) : dpToPx(18);
+        // 电视普遍有 2%~3% 过扫描（画面边缘被物理裁掉），左右留够才不会被吃掉
+        return isLandscape() ? dpToPx(48) : dpToPx(20);
     }
 
     private int sectionTitleSize() {
@@ -1429,7 +1434,7 @@ public class HomeActivity extends AppCompatActivity {
                 ? (screenW - sidePad() * 2 - gap * 3) / 4
                 : (int) (screenW * 0.46f);
         for (MediaDbItem lib : mediaLibraries) {
-            View card = makeLibraryCoverCard(lib, cardW, true);
+            View card = makeLibraryCoverCard(lib, cardW, true, row);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = gap;
@@ -1443,12 +1448,13 @@ public class HomeActivity extends AppCompatActivity {
 
 
     /** 媒体库封面卡：2 张海报拼贴 + 大写首字水印，下方挂库名与数量 */
-    private View makeLibraryCoverCard(final MediaDbItem lib, int cardW, final boolean fromHome) {
+    private View makeLibraryCoverCard(final MediaDbItem lib, int cardW, final boolean fromHome,
+                                      ViewGroup shiftRow) {
         FrameLayout card = new FrameLayout(this);
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.bg_lib_cover);
-        card.setPadding(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3));
+        card.setPadding(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2));
 
         int chipsH = dpToPx(isLandscape() ? 40 : 34);
         int coverH = isLandscape()
@@ -1461,6 +1467,11 @@ public class HomeActivity extends AppCompatActivity {
         card.addView(cover, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, coverH, Gravity.TOP));
         registerCover(lib, cover);
+
+        // 聚焦描边贴在封面图上（而不是套在整张卡外面留一圈空白）
+        View coverRing = UiKit.focusRing(this);
+        cover.addView(coverRing, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView chip = new TextView(this);
         chip.setText(lib.title != null ? lib.title : "");
@@ -1484,7 +1495,7 @@ public class HomeActivity extends AppCompatActivity {
                 browseItems(m.guid, m.title);
             }
         });
-        UiKit.bindCardFocus(card, null, 1.03f);
+        UiKit.bindCardFocus(card, coverRing, 1.03f, shiftRow);
         return card;
     }
 
