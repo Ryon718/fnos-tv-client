@@ -209,7 +209,7 @@ public class PosterBackdrop extends FrameLayout {
             if (base == null) return;
             ui.post(() -> {
                 if (!enabled) return;
-                if (srcBmp != null && srcBmp != base) srcBmp.recycle();
+                // 不主动 recycle 旧的基准图：强度为 0 时它可能正被 ImageView 使用，交给 GC
                 srcBmp = base;
                 srcUrl = url;
                 renderFromSource();
