@@ -40,7 +40,8 @@ public class HomeActivity extends AppCompatActivity {
     private Button btnLogout, btnFeedback, btnExportLog;
     private UpdateManager updateManager;
     private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime,
-            rlBackdrop, rlBackdropBlur, rlBackdropRotate, rlBgSource, rlMpUrl;
+            rlBackdrop, rlBackdropBlur, rlBackdropRotate, rlBgSource, rlMpUrl,
+            rlAutoDetectMp, rlConfigSync;
     private TextView tvSeekStepValue, tvBufferTimeValue, tvBackdropValue,
             tvBackdropBlurValue, tvBackdropRotateValue, tvBgSourceValue, tvMpUrlValue;
     /** 全局海报背景层（设置里可关） */
@@ -54,6 +55,8 @@ public class HomeActivity extends AppCompatActivity {
     private static final String PREF_MP_URL = "mp_server_url";
     /** MoviePilot 地址只由用户自己填写，默认不预置任何服务器地址 */
     private static final String DEFAULT_MP_URL = "";
+    /** 设置页扫码配置用的临时本地服务 */
+    private ConfigInputServer configServer;
     /** MoviePilot 登录壁纸（TMDB 原图）地址池 */
     private final java.util.List<String> mpWallpapers = new java.util.ArrayList<>();
     /** 背景轮换候选池（去重、限量），以及当前轮到的位置 */
@@ -221,6 +224,8 @@ public class HomeActivity extends AppCompatActivity {
         tvBackdropBlurValue = findViewById(R.id.tvBackdropBlurValue);
         rlBackdropRotate = findViewById(R.id.rlBackdropRotate);
         tvBackdropRotateValue = findViewById(R.id.tvBackdropRotateValue);
+        rlAutoDetectMp = findViewById(R.id.rlAutoDetectMp);
+        rlConfigSync = findViewById(R.id.rlConfigSync);
         rlBgSource = findViewById(R.id.rlBgSource);
         tvBgSourceValue = findViewById(R.id.tvBgSourceValue);
         rlMpUrl = findViewById(R.id.rlMpUrl);
@@ -4107,6 +4112,156 @@ public class HomeActivity extends AppCompatActivity {
                 ? "MoviePilot 壁纸" : "fnOS 影视库";
     }
 
+    /** 从已保存的 fnOS 主机推导候选地址，探测 MoviePilot 全屏海报墙插件 */
+    private void autoDetectMoviePilot() {
+        final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
+        pd.setMessage("正在扫描本机 / 同网段的 MoviePilot…");
+        pd.setCancelable(false);
+        pd.show();
+        new Thread(() -> {
+            final java.util.List<String> found = new java.util.ArrayList<>();
+            try {
+                String host = prefs.getString("host", "");
+                if (host != null) {
+                    host = host.replaceFirst("^https?://", "");
+                    int slash = host.indexOf('/');
+                    if (slash > 0) host = host.substring(0, slash);
+                }
+                java.util.List<String> candidates = new java.util.ArrayList<>();
+                if (host != null && !host.isEmpty()) {
+                    String bare = host.contains(":") ? host.substring(0, host.indexOf(':')) : host;
+                    int[] ports = {3000, 3001, 5000, 8080};
+                    for (int p : ports) candidates.add("http://" + bare + ":" + p);
+                    candidates.add("http://" + bare);
+                    if (!candidates.contains("http://" + host)) candidates.add("http://" + host);
+                }
+                okhttp3.OkHttpClient probe = (apiManager != null ? apiManager.getClient()
+                        : new okhttp3.OkHttpClient()).newBuilder()
+                        .connectTimeout(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        .readTimeout(1500, java.util.concurrent.TimeUnit.MILLISECONDS).build();
+                for (String base : candidates) {
+                    okhttp3.Request req = new okhttp3.Request.Builder()
+                            .url(base + "/api/v1/plugin/FullScreenPosterWall/public-data").build();
+                    try {
+                        okhttp3.Response r = probe.newCall(req).execute();
+                        try {
+                            if (r.isSuccessful() && r.body() != null) {
+                                String body = r.body().string();
+                                if (!parsePluginWallData(body, base).isEmpty()
+                                        && !found.contains(base)) found.add(base);
+                            }
+                        } finally {
+                            r.close();
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w("BgSource", "自动检测失败: " + t);
+            }
+            runOnUiThread(() -> {
+                pd.dismiss();
+                if (found.isEmpty()) {
+                    new android.app.AlertDialog.Builder(HomeActivity.this)
+                            .setTitle("自动检测")
+                            .setMessage("没有在常见端口找到 MoviePilot 海报墙。\n可以使用「配置同步」用手机扫码填写地址。")
+                            .setPositiveButton("知道了", null)
+                            .show();
+                    return;
+                }
+                final String[] arr = found.toArray(new String[0]);
+                new android.app.AlertDialog.Builder(HomeActivity.this)
+                        .setTitle("找到 " + arr.length + " 个 MoviePilot")
+                        .setSingleChoiceItems(arr, 0, (d, which) -> {
+                            prefs.edit().putString(PREF_MP_URL, arr[which])
+                                    .putString(PREF_BG_SOURCE, "mp").apply();
+                            if (tvMpUrlValue != null) tvMpUrlValue.setText(arr[which]);
+                            if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                            loadMoviePilotWallpapers();
+                            d.dismiss();
+                        })
+                        .setNegativeButton("取消", null)
+                        .show();
+            });
+        }).start();
+    }
+
+    /** 电视显示二维码，手机扫码后在网页里填写三个地址并发送回来 */
+    private void showConfigSyncDialog() {
+        final java.util.Map<String, String> defaults = new java.util.LinkedHashMap<>();
+        defaults.put("mp_url", mpBaseUrl());
+        defaults.put("host", prefs.getString("host", ""));
+        defaults.put("danmu", prefs.getString("danmu_url", ""));
+
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        configServer = new ConfigInputServer();
+        int port = configServer.start(defaults, values -> {
+            if (values == null) return;
+            String mp = trimToNull(values.get("mp_url"));
+            String host = trimToNull(values.get("host"));
+            String danmu = trimToNull(values.get("danmu"));
+            android.content.SharedPreferences.Editor ed = prefs.edit();
+            if (mp != null) ed.putString(PREF_MP_URL, mp);
+            if (host != null) ed.putString("host", host);
+            if (danmu != null) ed.putString("danmu_url", danmu);
+            ed.apply();
+            runOnUiThread(() -> {
+                if (tvMpUrlValue != null) tvMpUrlValue.setText(mpBaseUrl().isEmpty() ? "未设置" : mpBaseUrl());
+                if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
+                if (tvSettingServer != null) tvSettingServer.setText(prefs.getString("host", ""));
+                if (tvDanmuUrl != null) tvDanmuUrl.setText(prefs.getString("danmu_url", ""));
+                Toast.makeText(this, "配置已接收", Toast.LENGTH_SHORT).show();
+                if (mp != null && useMoviePilotWallpapers()) loadMoviePilotWallpapers();
+                if (holder[0] != null && holder[0].isShowing()) holder[0].dismiss();
+            });
+        });
+        String url = configServer.buildUrl();
+        if (port < 0 || url == null) {
+            configServer.stop();
+            configServer = null;
+            Toast.makeText(this, "无法启动配置服务（检查局域网连接）", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int side = dpToPx(20);
+        box.setPadding(side, dpToPx(8), side, dpToPx(8));
+        android.widget.ImageView qr = new android.widget.ImageView(this);
+        int sz = dpToPx(240);
+        qr.setImageBitmap(QrCodeUtil.encode(url, sz, 0xFF000000, 0xFFFFFFFF));
+        box.addView(qr);
+        android.widget.TextView tip = new android.widget.TextView(this);
+        tip.setText("用手机扫码，在网页里填写地址后点「发送到电视」。\n地址：" + url);
+        tip.setTextSize(13);
+        tip.setTextColor(0xFFAAB4C4);
+        tip.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dpToPx(10);
+        box.addView(tip, lp);
+
+        holder[0] = new android.app.AlertDialog.Builder(this)
+                .setTitle("配置同步 · 接收")
+                .setView(box)
+                .setPositiveButton("关闭", null)
+                .create();
+        holder[0].setOnDismissListener(d -> {
+            if (configServer != null) {
+                configServer.stop();
+                configServer = null;
+            }
+        });
+        holder[0].show();
+    }
+
+    private static String trimToNull(String s) {
+        if (s == null) return null;
+        s = s.trim();
+        return s.isEmpty() ? null : s;
+    }
+
     private void showBgSourceDialog() {
         final String[] labels = {"fnOS 影视库（默认）", "MoviePilot 全屏海报墙（TMDB 原图）"};
         int cur = useMoviePilotWallpapers() ? 1 : 0;
@@ -4480,6 +4635,8 @@ public class HomeActivity extends AppCompatActivity {
         if (rlBackdropRotate != null) rlBackdropRotate.setOnClickListener(v -> showRotateDialog());
         if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
         if (rlBgSource != null) rlBgSource.setOnClickListener(v -> showBgSourceDialog());
+        if (rlAutoDetectMp != null) rlAutoDetectMp.setOnClickListener(v -> autoDetectMoviePilot());
+        if (rlConfigSync != null) rlConfigSync.setOnClickListener(v -> showConfigSyncDialog());
         if (tvMpUrlValue != null) tvMpUrlValue.setText(mpBaseUrl().isEmpty() ? "未设置" : mpBaseUrl());
         if (rlMpUrl != null) rlMpUrl.setOnClickListener(v -> showMpUrlDialog());
 

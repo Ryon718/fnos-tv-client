@@ -1,13 +1,13 @@
 {
-  "versionCode": 30,
-  "versionName": "1.1.26",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
-  "changelog": "1. 登录页背景改为等比裁切，横竖屏不再拉伸变形\n2. 新增「海报来源」设置：可选 fnOS 影视库，或用户自己填写地址的 MoviePilot 全屏海报墙插件\n3. 不填 MoviePilot 地址就默认抓媒体库海报，不预置任何第三方服务器地址\n4. MoviePilot 模式直连插件公开数据接口取 TMDB 背景大图，失败时自动退回影视库海报",
+  "versionCode": 31,
+  "versionName": "1.1.27",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.27/FnOSTV_v1.1.27.apk",
+  "changelog": "1. 新增「自动检测 MoviePilot」：从已保存的 fnOS 主机推导常见端口，扫描插件公开接口，列出找到的地址供遥控器选择\n2. 新增「配置同步（手机扫码发送）」：电视显示二维码，手机扫码打开网页填写地址后发送，彻底解决 TV 上用遥控器打字的问题\n3. 同步字段只含地址类：MoviePilot 地址、fnOS 服务器地址、弹幕服务器地址；留空的项不覆盖原值\n4. 二维码服务只监听局域网、随机 token、10 分钟过期、提交后立刻关闭",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.26/FnOSTV_v1.1.26.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.27/FnOSTV_v1.1.27.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.27/FnOSTV_v1.1.27.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.27/FnOSTV_v1.1.27.apk"
   ],
-  "sha256": "07d94af2696887269e59f05f2cbeb94fb3a4258f2f5be1b653add2327809c795"
+  "sha256": "f2c57896fee5f3ef10ba97c785deccd7d9a5769ded8d32cfcd41a87558ff4fb0"
 }
