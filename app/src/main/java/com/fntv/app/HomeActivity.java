@@ -57,6 +57,8 @@ public class HomeActivity extends AppCompatActivity {
     private static final String DEFAULT_MP_URL = "";
     /** 设置页扫码配置用的临时本地服务 */
     private ConfigInputServer configServer;
+    /** 设置页「节目单数据源」那一行右侧的当前值 */
+    private TextView tvEpgValue;
     /** MoviePilot 登录壁纸（TMDB 原图）地址池 */
     private final java.util.List<String> mpWallpapers = new java.util.ArrayList<>();
     /** 背景轮换候选池（去重、限量），以及当前轮到的位置 */
@@ -2278,6 +2280,7 @@ public class HomeActivity extends AppCompatActivity {
         row.addView(label);
 
         final TextView value = new TextView(this);
+        tvEpgValue = value;
         RelativeLayout.LayoutParams vLp = new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vLp.addRule(RelativeLayout.CENTER_VERTICAL);
@@ -4190,7 +4193,7 @@ public class HomeActivity extends AppCompatActivity {
     private void showConfigSyncDialog() {
         final java.util.Map<String, String> defaults = new java.util.LinkedHashMap<>();
         defaults.put("mp_url", mpBaseUrl());
-        defaults.put("host", prefs.getString("host", ""));
+        defaults.put("epg", EpgService.baseUrl(this));
         defaults.put("danmu", prefs.getString("danmu_url", ""));
 
         final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
@@ -4198,17 +4201,19 @@ public class HomeActivity extends AppCompatActivity {
         int port = configServer.start(defaults, values -> {
             if (values == null) return;
             String mp = trimToNull(values.get("mp_url"));
-            String host = trimToNull(values.get("host"));
+            String epg = trimToNull(values.get("epg"));
             String danmu = trimToNull(values.get("danmu"));
+            if (epg != null && !epg.startsWith("http")) epg = "http://" + epg;
+            final String epgFinal = epg;
             android.content.SharedPreferences.Editor ed = prefs.edit();
             if (mp != null) ed.putString(PREF_MP_URL, mp);
-            if (host != null) ed.putString("host", host);
             if (danmu != null) ed.putString("danmu_url", danmu);
             ed.apply();
+            if (epgFinal != null) EpgService.setBaseUrl(this, epgFinal);
             runOnUiThread(() -> {
                 if (tvMpUrlValue != null) tvMpUrlValue.setText(mpBaseUrl().isEmpty() ? "未设置" : mpBaseUrl());
                 if (tvBgSourceValue != null) tvBgSourceValue.setText(bgSourceLabel());
-                if (tvSettingServer != null) tvSettingServer.setText(prefs.getString("host", ""));
+                if (tvEpgValue != null) tvEpgValue.setText(shortHost(EpgService.baseUrl(this)));
                 if (tvDanmuUrl != null) tvDanmuUrl.setText(prefs.getString("danmu_url", ""));
                 Toast.makeText(this, "配置已接收", Toast.LENGTH_SHORT).show();
                 if (mp != null && useMoviePilotWallpapers()) loadMoviePilotWallpapers();

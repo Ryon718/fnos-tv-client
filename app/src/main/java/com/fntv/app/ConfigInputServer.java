@@ -154,7 +154,7 @@ public class ConfigInputServer {
                 Map<String, String> form = parseForm(body);
                 final Map<String, String> values = new LinkedHashMap<>();
                 values.put("mp_url", form.getOrDefault("mp_url", "").trim());
-                values.put("host", form.getOrDefault("host", "").trim());
+                values.put("epg", form.getOrDefault("epg", "").trim());
                 values.put("danmu", form.getOrDefault("danmu", "").trim());
                 main.post(() -> {
                     if (callback != null) callback.onSubmitted(values);
@@ -183,8 +183,8 @@ public class ConfigInputServer {
         sb.append("<form method='post'>");
         field(sb, "mp_url", "MoviePilot 地址", preset.get("mp_url"),
                 "http://192.168.x.x:3000");
-        field(sb, "host", "fnOS 服务器地址", preset.get("host"),
-                "http://192.168.x.x:5666");
+        field(sb, "epg", "节目单 / 台标数据源", preset.get("epg"),
+                "http://...");
         field(sb, "danmu", "弹幕服务器地址", preset.get("danmu"),
                 "http://...");
         sb.append("<button type='submit'>发送到电视</button></form>");
