@@ -1207,13 +1207,10 @@ public class HomeActivity extends AppCompatActivity {
             bottom.addView(meta);
         }
 
-        // 描边内缩 3dp：即使卡片放大后被父容器裁掉一两像素，边框依然完整
+        // 描边正好压在画面边缘（不内缩），否则会看到"画面里画了一个框"
         View ring = UiKit.focusRing(this);
-        FrameLayout.LayoutParams ringLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        int inset = dpToPx(2);
-        ringLp.setMargins(inset, inset, inset, inset);
-        card.addView(ring, ringLp);
+        card.addView(ring, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
