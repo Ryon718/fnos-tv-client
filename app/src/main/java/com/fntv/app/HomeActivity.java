@@ -747,7 +747,7 @@ public class HomeActivity extends AppCompatActivity {
         row.setPadding(sidePad(), dpToPx(10), sidePad(), dpToPx(10));
 
         for (PlayListItem item : items) {
-            View card = makeContinueCard(item, cardW, posterH);
+            View card = makeContinueCard(item, cardW, posterH, row);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = gap;
@@ -781,11 +781,11 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     /** 继续播放卡：16:9 缩略图 + 底部进度条 + 下方片名/集数（官方版式） */
-    private View makeContinueCard(PlayListItem item, int cardW, int posterH) {
+    private View makeContinueCard(PlayListItem item, int cardW, int posterH, ViewGroup shiftRow) {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
-        wrap.setBackgroundResource(R.drawable.bg_card_frame);
+        wrap.setBackgroundResource(R.drawable.bg_media_card);
         wrap.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(5));
 
         LinearLayout card = new LinearLayout(this);
@@ -878,7 +878,12 @@ public class HomeActivity extends AppCompatActivity {
             }
         });
 
-        UiKit.bindCardFocus(wrap, null, 1.06f);
+        // 描边只贴画面（跟官方一样），不套整张卡
+        View thumbRing = UiKit.focusRing(this);
+        thumb.addView(thumbRing, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        UiKit.bindCardFocus(wrap, thumbRing, 1.06f, shiftRow);
         return wrap;
     }
 
@@ -1210,12 +1215,11 @@ public class HomeActivity extends AppCompatActivity {
 
     /** 兼容旧调用：按当前屏幕尺寸生成一张卡片 */
     /** 媒体库列表卡：海报 + 评分/4K 角标 + 下方片名与「共N集 · 年份」（官方版式） */
-    private View makeBrowseCard(PlayListItem item, int cardW, int posterH) {
+    private View makeBrowseCard(PlayListItem item, int cardW, int posterH, ViewGroup shiftRow) {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
-        // 聚焦时整卡描一圈白框（圆角贴合海报），比在边缘叠一条细线干净
-        wrap.setBackgroundResource(R.drawable.bg_card_frame);
+        wrap.setBackgroundResource(R.drawable.bg_media_card);
         wrap.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(5));
 
         LinearLayout col = new LinearLayout(this);
@@ -1305,9 +1309,13 @@ public class HomeActivity extends AppCompatActivity {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(meta);
 
+        View thumbRing = UiKit.focusRing(this);
+        thumb.addView(thumbRing, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         wrap.setTag(item);
         wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
-        UiKit.bindCardFocus(wrap, null, 1.05f);
+        UiKit.bindCardFocus(wrap, thumbRing, 1.05f, shiftRow);
         return wrap;
     }
 
@@ -2412,7 +2420,7 @@ public class HomeActivity extends AppCompatActivity {
             row.setClipChildren(false);
             int inRow = Math.min(cols, end - idx);
             for (int c = 0; c < cols && idx + c < end; c++) {
-                View card = makeBrowseCard(list.get(idx + c), cardW, posterH);
+                View card = makeBrowseCard(list.get(idx + c), cardW, posterH, row);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
                 lp.leftMargin = gap;
                 lp.rightMargin = gap;
@@ -3339,7 +3347,7 @@ public class HomeActivity extends AppCompatActivity {
                 if (c < inRow) {
                     PlayListItem ep = eps.get(i + c);
                     View card = makeEpisodeCard(ep, series != null && ep.guid != null
-                            && ep.guid.equals(series.guid), cardW, thumbH);
+                            && ep.guid.equals(series.guid), cardW, thumbH, row);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                             cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
                     lp.rightMargin = gap;
@@ -3408,7 +3416,8 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     /** 选集卡：16:9 缩略图 + 角标 + 片名 + 简介/时长（官方版式） */
-    private View makeEpisodeCard(PlayListItem ep, boolean isCurrent, int cardW, int thumbH) {
+    private View makeEpisodeCard(PlayListItem ep, boolean isCurrent, int cardW, int thumbH,
+                                 ViewGroup shiftRow) {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setFocusable(true);
         wrap.setClickable(true);
@@ -3537,7 +3546,7 @@ public class HomeActivity extends AppCompatActivity {
         col.addView(desc);
 
         View ring = UiKit.focusRing(this);
-        wrap.addView(ring, new FrameLayout.LayoutParams(
+        thumb.addView(ring, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         final String eg = ep.guid;
@@ -3550,7 +3559,7 @@ public class HomeActivity extends AppCompatActivity {
         final long epDu = ep.duration;
         final String epPG = ep.parentGuid;
         wrap.setOnClickListener(v -> launchPlayer(eg, et, eTV, eEp, epPo, epCa, epTs, epDu, epPG));
-        UiKit.bindCardFocus(wrap, ring, 1.04f);
+        UiKit.bindCardFocus(wrap, ring, 1.04f, shiftRow);
         return wrap;
     }
 
