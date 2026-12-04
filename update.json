@@ -1,13 +1,13 @@
 {
-  "versionCode": 14,
-  "versionName": "1.1.3",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.3/FnOSTV_v1.1.3.apk",
-  "changelog": "1. 选中描边改成品牌蓝 #4FB2F7（2.5dp），压在画面边缘，不再有刺眼的白边\n2. 选集里「正在看的那一集」仍用白色细边标记，和蓝色焦点框区分开",
+  "versionCode": 15,
+  "versionName": "1.1.4",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.4/FnOSTV_v1.1.4.apk",
+  "changelog": "1. 修复分类板块（电视剧/电影/动漫）选中后上下两条边框被裁掉、只剩左右两条的问题：卡片放大后行内留足了溢出空间\n2. 修复媒体库卡片描边被封面盖住、只露出半截的问题；描边改成整张卡的外框，四边完整\n3. 描边改为系统最上层绘制，任何后加载的封面/拼贴都盖不住它",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.3/FnOSTV_v1.1.3.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.3/FnOSTV_v1.1.3.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.3/FnOSTV_v1.1.3.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.4/FnOSTV_v1.1.4.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.4/FnOSTV_v1.1.4.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.4/FnOSTV_v1.1.4.apk"
   ],
-  "sha256": "9d35d9f5f1e9beca2e1f92f5f1f9d23026b2bae5e2d56cda877cd0c1423b6b2c"
+  "sha256": "fdef6fa1c9382847e22328188cd76b3c54e8719dcf74a3ca89e8a99134737953"
 }

@@ -749,7 +749,8 @@ public class HomeActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
-        row.setPadding(sidePad(), dpToPx(10), sidePad(), dpToPx(10));
+        int vPad = focusOverflowPad(posterH, 1.06f);
+        row.setPadding(sidePad(), vPad, sidePad(), vPad);
 
         for (PlayListItem item : items) {
             View card = makeContinueCard(item, cardW, posterH, row);
@@ -884,9 +885,7 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         // 描边只贴画面（跟官方一样），不套整张卡
-        View thumbRing = UiKit.focusRing(this);
-        thumb.addView(thumbRing, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        UiKit.RingDrawable thumbRing = UiKit.ring(thumb);
 
         UiKit.bindCardFocus(wrap, thumbRing, 1.06f, shiftRow);
         return wrap;
@@ -1110,6 +1109,15 @@ public class HomeActivity extends AppCompatActivity {
         return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    /**
+     * 卡片聚焦放大后上下会溢出自身边界。行里必须留出「溢出量 + 余量」的内边距，
+     * 否则父容器（HorizontalScrollView / 分段容器）会把放大后的上下两条边框整条裁掉 ——
+     * 这就是之前"只有左右有边框、上下没有"的根因。
+     */
+    private int focusOverflowPad(int cardH, float scale) {
+        return (int) (cardH * (scale - 1f) / 2f) + dpToPx(4);
+    }
+
     /** 每个分区一排海报卡，左右滑动（聚焦会放大，所以上下留出余量） */
     private void populateGrid(LinearLayout cont, List<PlayListItem> items) {
         int[] size = computeCardSize();
@@ -1128,7 +1136,8 @@ public class HomeActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
-        row.setPadding(sidePad(), dpToPx(10), sidePad(), dpToPx(10));
+        int vPad = focusOverflowPad(posterH, 1.05f);
+        row.setPadding(sidePad(), vPad, sidePad(), vPad);
 
         for (int i = 0; i < items.size(); i++) {
             View card = makeItemCard(items.get(i), cardW, posterH, row);
@@ -1207,10 +1216,8 @@ public class HomeActivity extends AppCompatActivity {
             bottom.addView(meta);
         }
 
-        // 描边正好压在画面边缘（不内缩），否则会看到"画面里画了一个框"
-        View ring = UiKit.focusRing(this);
-        card.addView(ring, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // 描边压在画面内沿（overlay 绘制，不会被后补的海报挡掉）
+        UiKit.RingDrawable ring = UiKit.ring(card);
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
@@ -1315,9 +1322,7 @@ public class HomeActivity extends AppCompatActivity {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(meta);
 
-        View thumbRing = UiKit.focusRing(this);
-        thumb.addView(thumbRing, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        UiKit.RingDrawable thumbRing = UiKit.ring(thumb);
 
         wrap.setTag(item);
         wrap.setOnClickListener(v -> onItemClick((PlayListItem) wrap.getTag()));
@@ -1423,13 +1428,17 @@ public class HomeActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
-        row.setPadding(sidePad(), dpToPx(10), sidePad(), dpToPx(6));
 
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int gap = dpToPx(isLandscape() ? 18 : 12);
         int cardW = isLandscape()
                 ? (screenW - sidePad() * 2 - gap * 3) / 4
                 : (int) (screenW * 0.46f);
+        int coverHRow = isLandscape()
+                ? Math.max(dpToPx(96), (int) (cardW * 0.56f))
+                : Math.max(dpToPx(84), (int) (cardW * 0.62f));
+        int libVPad = focusOverflowPad(coverHRow, 1.03f);
+        row.setPadding(sidePad(), libVPad, sidePad(), libVPad);
         for (MediaDbItem lib : mediaLibraries) {
             View card = makeLibraryCoverCard(lib, cardW, true, row);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW,
@@ -1451,7 +1460,7 @@ public class HomeActivity extends AppCompatActivity {
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.bg_lib_cover);
-        card.setPadding(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2));
+        card.setPadding(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3));
 
         int chipsH = dpToPx(isLandscape() ? 40 : 34);
         int coverH = isLandscape()
@@ -1464,11 +1473,6 @@ public class HomeActivity extends AppCompatActivity {
         card.addView(cover, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, coverH, Gravity.TOP));
         registerCover(lib, cover);
-
-        // 聚焦描边贴在封面图上（而不是套在整张卡外面留一圈空白）
-        View coverRing = UiKit.focusRing(this);
-        cover.addView(coverRing, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView chip = new TextView(this);
         chip.setText(lib.title != null ? lib.title : "");
@@ -1492,6 +1496,8 @@ public class HomeActivity extends AppCompatActivity {
                 browseItems(m.guid, m.title);
             }
         });
+        // 描边套整张卡（封面 + 库名条），overlay 绘制所以不会被异步补进来的封面盖住
+        UiKit.RingDrawable coverRing = UiKit.ring(card);
         UiKit.bindCardFocus(card, coverRing, 1.03f, shiftRow);
         return card;
     }
@@ -2445,6 +2451,8 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setClipChildren(false);
+            int vPad = focusOverflowPad(posterH + dpToPx(46), 1.05f);
+            row.setPadding(0, vPad, 0, vPad);
             int inRow = Math.min(cols, end - idx);
             for (int c = 0; c < cols && idx + c < end; c++) {
                 View card = makeBrowseCard(list.get(idx + c), cardW, posterH, row);
@@ -2554,7 +2562,8 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setClipChildren(false);
-            row.setPadding(dpToPx(4), dpToPx(8), dpToPx(4), dpToPx(8));
+            int vPad = focusOverflowPad(posterH + dpToPx(46), 1.05f);
+            row.setPadding(dpToPx(4), vPad, dpToPx(4), vPad);
             int inRow = Math.min(cols, list.size() - idx);
             for (int c = 0; c < cols && idx + c < list.size(); c++) {
                 PlayListItem pli = list.get(idx + c);
@@ -3067,9 +3076,7 @@ public class HomeActivity extends AppCompatActivity {
             rlp.topMargin = dpToPx(5);
             pWrap.addView(rb, rlp);
         }
-        View pRing = UiKit.focusRing(this);
-        pWrap.addView(pRing, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        UiKit.RingDrawable pRing = UiKit.ring(pWrap);
         pWrap.setOnClickListener(v -> revealEpisodeSection(true));
 
         pRow.addView(pWrap);
@@ -3572,9 +3579,7 @@ public class HomeActivity extends AppCompatActivity {
         desc.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(desc);
 
-        View ring = UiKit.focusRing(this);
-        thumb.addView(ring, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        UiKit.RingDrawable ring = UiKit.ring(thumb);
 
         final String eg = ep.guid;
         final String et = ep.title;
