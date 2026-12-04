@@ -1,5 +1,9 @@
 # 飞牛影视 TV（fnos-tv-client）
 
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Ryon718/fnos-tv-client?label=release)](https://github.com/Ryon718/fnos-tv-client/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Android%204.4%2B-3ddc84.svg)](#环境要求)
+
 飞牛 fnOS 影视的第三方 Android TV 客户端，在 [tianlmm/fnos_tv_danmu](https://github.com/tianlmm/fnos_tv_danmu) 基础上二次开发。
 
 保留原项目的播放器、弹幕、在线扩展与登录协议，重做了界面与登录体验，并补上了直播的台标与节目单。
@@ -117,6 +121,17 @@ public static final String BRANCH = "main";
 
 ## 版本历史
 
+逐版更新说明见 [Releases](https://github.com/Ryon718/fnos-tv-client/releases)。近期主要变化：
+
+- 播放器控制条压成单排：播放/暂停图标按钮 + −10s / +10s / 倍速 / 选集 / 下一集 / 信息 / 画质 / 弹幕 / 音轨 / 字幕 / 比例 / 片头尾 / HDR，并删除实测无效的亮度调节
+- 弹幕、音轨、字幕、HDR 等播放设置从「信息」页移到播放界面底部
+- 全局海报背景：接入 MoviePilot 海报墙、15 秒轮换、虚化强度用进度条连续调节、登录页同步显示
+- 配置同步：电视端出二维码，手机扫码填地址（含节目单数据源），MoviePilot 地址可自动探测
+- 竖屏顶栏适配（设置不再被挤出屏幕）、账号收进图标、电视桌面改为整块横幅 banner
+- 移动端剧集详情页默认展开选集
+
+以下为早期版本的详细记录：
+
 - **1.1.3** 选中描边改为品牌蓝 #4FB2F7（2.5dp），当前集仍用白边标记
 - **1.1.2** 选中描边：压在画面边缘、2dp，去掉「画面里画框」的双线观感
 - **1.1.1** 选中边框修正：
@@ -182,4 +197,11 @@ public static final String BRANCH = "main";
 本项目为第三方客户端，与飞牛官方无关。在线资源来自用户自行配置的扩展与接口，
 本项目不提供、不存储、不分发任何影视内容，请自行确保合法使用。
 
-License：[GPL-3.0](LICENSE)。本项目是上游项目的衍生作品，原始版权归原作者所有。
+**License**：[GPL-3.0](LICENSE)。本项目是 [tianlmm/fnos_tv_danmu](https://github.com/tianlmm/fnos_tv_danmu)（同为 GPL-3.0）的衍生作品，
+原始版权归原作者所有，上游版权声明与许可证声明均予保留。
+
+修改声明、上游版权归属、第三方组件许可证与商标说明见 [NOTICE](NOTICE)。
+
+- 「飞牛」「fnOS」「飞牛影视」等名称与标识归其权利人所有，本项目仅在说明兼容性时提及，与官方无隶属或背书关系。
+- 本项目按「现状」提供，不含任何担保；因使用造成的任何损失由使用者自行承担。
+- 仓库不含签名私钥，`keystore.properties` 与 `*.jks` 已列入 `.gitignore`；自行构建的包与本仓库 Release 签名不同，无法互相覆盖安装。
