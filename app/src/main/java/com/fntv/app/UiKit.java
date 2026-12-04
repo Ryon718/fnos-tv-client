@@ -4,18 +4,17 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 
 /**
- * 遥控器体验相关的小工具：卡片聚焦放大 + 聚焦描边淡入。
- * TV 端没有触摸，焦点就是唯一的"鼠标指针"，放大 + 高亮描边是最直接的反馈。
+ * 遥控器体验相关的小工具：卡片聚焦描边淡入 + Z 轴轻微抬升。
+ * TV 端没有触摸，焦点就是唯一的"鼠标指针"，描边高亮是最直接的反馈。
  */
 public class UiKit {
 
     /** 品牌蓝：与图标/横幅同一支色，全站选中态只用这一个颜色 */
     public static final int RING_BLUE = 0xFF4FB2F7;
 
-    /** 卡片聚焦动效：放大 + 轻微上浮 + 描边淡入 */
+    /** 兼容旧调用：聚焦描边淡入 */
     public static void bindCardFocus(final View card) {
         bindCardFocus(card, (RingFrameLayout) null, 1.06f, null);
     }
@@ -29,66 +28,24 @@ public class UiKit {
     }
 
     /**
-     * @param ring     自带描边的容器（卡片本身，或卡片里的缩略图），描边跟着它一起缩放
-     * @param shiftRow 卡片所在的行；放大后如果顶到行首/行尾，把整行平移一点，
-     *                 这样描边不会被裁掉，也不会压到旁边卡片的画面
+     * @param ring     自带描边的容器（卡片本身，或卡片里的缩略图）
+     * @param shiftRow 保留参数仅为兼容旧调用，现已不再使用（不放大就没有溢出，无需行让位）
+     *
+     * 焦点反馈只做两件事：品牌蓝描边淡入 + Z 轴轻微抬升。
+     * 历史上这里曾给卡片加 1.03~1.06 的放大，但放大后卡片上下会溢出自身边界，
+     * 上下两条描边能不能露出来要靠 row/HScrollView/ScrollView 每层都不裁剪且留够余量；
+     * 电视 ROM 滚动容器与硬件层裁剪行为不可靠，导致上下边被裁成"只剩左右竖线"，反复修不好。
+     * 现在不做缩放放大，描边始终画在卡片原始边界内，不存在溢出，也就不会被父级裁掉。
      */
     public static void bindCardFocus(final View card, final RingFrameLayout ring, final float scale,
                                      final ViewGroup shiftRow) {
         if (card == null) return;
         card.setOnFocusChangeListener((v, focused) -> {
-            float target = focused ? scale : 1f;
-            v.animate()
-                    .scaleX(target)
-                    .scaleY(target)
-                    .setDuration(focused ? 170 : 140)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
             if (Build.VERSION.SDK_INT >= 21) {
                 v.setTranslationZ(focused ? dp(v, 14) : 0);
             }
             if (ring != null) ring.animateTo(focused);
-            shiftRowFor(v, shiftRow, scale, focused);
         });
-    }
-
-    /** 行首/行尾的卡片放大后会把描边顶出行边界，这时整行让出一点空间 */
-    private static void shiftRowFor(final View card, final ViewGroup row,
-                                    final float scale, final boolean focused) {
-        if (row == null || scale <= 1f || card.getWidth() == 0) return;
-
-        int first = -1, last = -1;
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View c = row.getChildAt(i);
-            if (c.isFocusable()) {
-                if (first < 0) first = i;
-                last = i;
-            }
-        }
-        int idx = row.indexOfChild(card);
-        if (idx < 0) return;
-
-        if (!focused) {
-            // 焦点离开行首/行尾时归位（同排内切换会被下一张卡的聚焦事件覆盖）
-            if (idx == first || idx == last) animate(row, 0f);
-            return;
-        }
-        if (idx != first && idx != last) {
-            animate(row, 0f);
-            return;
-        }
-        // 多给 6dp：放大之外再让出一点，行首那张的边框不会贴死在屏幕边上
-        float extra = card.getWidth() * (scale - 1f) / 2f + dp(card, 6);
-        animate(row, idx == first ? extra : -extra);
-    }
-
-    private static void animate(View row, float target) {
-        if (Math.abs(row.getTranslationX() - target) < 0.5f) return;
-        row.animate()
-                .translationX(target)
-                .setDuration(160)
-                .setInterpolator(new DecelerateInterpolator())
-                .start();
     }
 
     public static void setBackgroundAlpha(View v, int alpha) {

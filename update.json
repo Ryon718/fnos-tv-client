@@ -1,13 +1,13 @@
 {
-  "versionCode": 16,
-  "versionName": "1.1.5",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.5/FnOSTV_v1.1.5.apk",
-  "changelog": "1. 媒体库子页面（列表网格）的选中边框重做：改由卡片自己绘制，四边完整，不再跑进海报里\n2. 第一个卡片左边被裁掉的问题已修（行首留白 + 边框贴合卡片边界）\n3. 检查更新更可靠：换用更快的源、补上 Release 资产地址，全部源不可用时能看到可用源数量",
+  "versionCode": 17,
+  "versionName": "1.1.16",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.16/FnOSTV_v1.1.16.apk",
+  "changelog": "1. 聚焦不再放大卡片，改为只做品牌蓝描边淡入 + Z 轴轻微抬升\n2. 因为没有放大溢出，描边始终落在卡片原始边界内，不会再有上下边被裁、只剩左右竖线的问题\n3. 其余交互（行内移动、点击、选集、播放）保持不变",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.5/FnOSTV_v1.1.5.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.5/FnOSTV_v1.1.5.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.5/FnOSTV_v1.1.5.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.16/FnOSTV_v1.1.16.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.16/FnOSTV_v1.1.16.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.16/FnOSTV_v1.1.16.apk"
   ],
-  "sha256": "c4e3e54ea4abcf3e2d622b20b8b9f1538c8483c73257ca8a62cfc97d32953000"
+  "sha256": "bac1eedc6d17d5e169cd15a9c16d563dd089112042be2eaab0225dc0c906e6ea"
 }
