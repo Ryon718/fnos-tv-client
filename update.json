@@ -1,13 +1,13 @@
 {
-  "versionCode": 36,
-  "versionName": "1.1.32",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.32/FnOSTV_v1.1.32.apk",
-  "changelog": "1. 播放/暂停换成 ImageButton，图标用 scaleType=centerInside 真正居中\n2. 删除亮度按钮和相关设置逻辑（测试发现不起作用）\n3. 取消「更多」弹窗，比例/片头尾/HDR 直接放回播放界面单排\n4. 单排按钮：播放图标 / -10秒 / +10秒 / 1x / 选集 / 下一集 / 信息 / 画质 / 弹幕 / 音轨 / 字幕 / 比例 / 片头尾 / HDR",
+  "versionCode": 37,
+  "versionName": "1.1.33",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
+  "changelog": "1. 修复手机/平板（触摸模式）剧详情页看不到选集的问题：移动端直接展开选集区，不再依赖遥控器聚焦播放键\n2. TV 端逻辑不变，仍是先选中播放键再展开选集",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.32/FnOSTV_v1.1.32.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.32/FnOSTV_v1.1.32.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.32/FnOSTV_v1.1.32.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk"
   ],
-  "sha256": "f82fed73136253c7d34ee973f0a088538906c2b87d13938a033f488ef55edb47"
+  "sha256": "0c70521ca0141e2b1b6bc4ee52bc227c73f56bc33ba682d200b849f8347baf7d"
 }

@@ -2977,6 +2977,11 @@ public class HomeActivity extends AppCompatActivity {
 
         if (item.guid != null && !item.guid.isEmpty()) {
             moviesContainer.addView(epSection);
+            // 手机/平板是触摸模式，按钮拿不到焦点，不能靠「聚焦播放键」才展开选集；
+            // 移动端直接显示，TV 端仍保持先选中播放键再展开的逻辑。
+            if (!isTvDevice()) {
+                epSection.setVisibility(View.VISIBLE);
+            }
 
             String altGuid = null;
             if (info.parentGuid != null && !info.parentGuid.isEmpty()

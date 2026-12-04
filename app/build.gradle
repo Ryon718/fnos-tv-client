@@ -35,8 +35,8 @@ android {
         applicationId "com.ryon718.fnostv"
         minSdkVersion 19
         targetSdkVersion 32
-        versionCode 36
-        versionName "1.1.32"
+        versionCode 37
+        versionName "1.1.33"
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled true
     }
