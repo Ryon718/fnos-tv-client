@@ -696,6 +696,18 @@
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
 
+                        <Button
+                            android:id="@+id/btnOpenSource"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_row_focus"
+                            android:focusable="true"
+                            android:text="开源许可 · 源码与许可证"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
                     </LinearLayout>
 
                     <!-- 登出 -->

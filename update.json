@@ -1,13 +1,13 @@
 {
-  "versionCode": 37,
-  "versionName": "1.1.33",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
-  "changelog": "1. 修复手机/平板（触摸模式）剧详情页看不到选集的问题：移动端直接展开选集区，不再依赖遥控器聚焦播放键\n2. TV 端逻辑不变，仍是先选中播放键再展开选集",
+  "versionCode": 38,
+  "versionName": "1.1.34",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
+  "changelog": "1. 设置 → 关于新增「开源许可 · 源码与许可证」：GPL-3.0 说明、上游项目与版权、第三方组件、源码地址\n2. GPL-3.0 许可证全文与 NOTICE 随安装包内置，离线可查\n3. 仓库补充 NOTICE 与 README 声明（上游版权、修改声明、商标与免责）",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.33/FnOSTV_v1.1.33.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.34/FnOSTV_v1.1.34.apk"
   ],
-  "sha256": "0c70521ca0141e2b1b6bc4ee52bc227c73f56bc33ba682d200b849f8347baf7d"
+  "sha256": "60cfd3860bc79b9a926aef26bd176703cd1e738ef9bc08cbca234ec7196b2839"
 }

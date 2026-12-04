@@ -37,7 +37,7 @@ public class HomeActivity extends AppCompatActivity {
     private View btnHomeSearch, btnHomeRefresh, btnHomeAccount, btnHomeSettings;
     private boolean settingsOpen = false;
     private TextView tvSettingUsername, tvSettingServer, tvDecoderValue, tvDanmuUrl;
-    private Button btnLogout, btnFeedback, btnExportLog;
+    private Button btnLogout, btnFeedback, btnExportLog, btnOpenSource;
     private UpdateManager updateManager;
     private RelativeLayout rlDecoderSetting, rlDanmuSetting, rlSeekStep, rlBufferTime,
             rlBackdrop, rlBackdropBlur, rlBackdropRotate, rlBgSource, rlMpUrl,
@@ -174,6 +174,7 @@ public class HomeActivity extends AppCompatActivity {
         setupLogout();
         updateManager.setup();
         setupFeedback();
+        setupOpenSource();
 
         tvMoviesLoading.setVisibility(View.VISIBLE);
         tvMoviesLoading.setText("正在加载媒体库...");
@@ -209,6 +210,7 @@ public class HomeActivity extends AppCompatActivity {
         Button btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
         updateManager = new UpdateManager(this, btnCheckUpdate, BuildConfig.VERSION_CODE);
         btnFeedback = findViewById(R.id.btnFeedback);
+        btnOpenSource = findViewById(R.id.btnOpenSource);
 
         // 视觉恒为影院深色，不再提供外观切换
         rlDecoderSetting = findViewById(R.id.rlDecoderSetting);
@@ -4798,6 +4800,92 @@ public class HomeActivity extends AppCompatActivity {
                     .setNegativeButton("关闭", null)
                     .show();
         });
+    }
+
+
+    // ==================== 开源许可 ====================
+
+
+    private void setupOpenSource() {
+        if (btnOpenSource == null) return;
+        btnOpenSource.setOnClickListener(v -> showOpenSourceDialog());
+    }
+
+    private void showOpenSourceDialog() {
+        String ver = "";
+        try {
+            ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        String msg = AppConfig.APP_NAME + " v" + ver + "\n\n"
+                + "本程序是自由软件，依据 GNU 通用公共许可证第 3 版（GPL-3.0）发布："
+                + "可自由使用、修改与再分发，再分发时须沿用同一许可证并保留版权声明。"
+                + "完整条款随安装包提供，可点「许可证全文」查看。\n\n"
+                + "上游项目（均为 GPL-3.0）\n"
+                + "· tianlmm/fnos_tv_danmu\n"
+                + "· rgcaafe/fnos_tv_danmu\n"
+                + "本项目在上游基础上二次开发，原始版权归原作者所有。\n\n"
+                + "第三方组件\n"
+                + "· ExoPlayer 2.18.7 — Apache-2.0\n"
+                + "· Jellyfin ExoPlayer FFmpeg 扩展 — LGPL-2.1\n"
+                + "· ZXing 3.5.3 — Apache-2.0\n"
+                + "· AndroidX / Material — Apache-2.0\n"
+                + "· Retrofit / OkHttp / Gson — Apache-2.0\n\n"
+                + "本程序为第三方客户端，与飞牛官方无关，"
+                + "不提供、不存储、不分发任何影视内容。\n\n"
+                + "源码与修改记录：" + AppConfig.repoUrl();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("开源许可")
+                .setMessage(msg)
+                .setPositiveButton("查看源码", (d, w) -> openUrl(AppConfig.repoUrl()))
+                .setNeutralButton("许可证全文", (d, w) -> showLicenseText())
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    /** 展示随包分发的 NOTICE + GPL-3.0 全文（assets 内，保证离线可读） */
+    private void showLicenseText() {
+        String text = readAsset("NOTICE.txt") + "\n\n"
+                + "────────────────────────────────────────\n\n"
+                + readAsset("LICENSE.txt");
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(11);
+        tv.setTextColor(getResources().getColor(R.color.text_secondary));
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        tv.setPadding(pad, pad, pad, pad);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(tv, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("许可证全文")
+                .setView(sv)
+                .setPositiveButton("关闭", null)
+                .show();
+    }
+
+    private String readAsset(String name) {
+        java.io.InputStream in = null;
+        try {
+            in = getAssets().open(name);
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return new String(bos.toByteArray(), "UTF-8");
+        } catch (Exception e) {
+            return "（读取 " + name + " 失败）";
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "没有可打开链接的应用", Toast.LENGTH_SHORT).show();
+        }
     }
 
 
