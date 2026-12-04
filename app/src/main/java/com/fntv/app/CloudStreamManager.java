@@ -480,7 +480,6 @@ public class CloudStreamManager {
                         );
                     }
                     lastAudioTrackLabel = items[which];
-                    lastSubtitleTrackLabel = items[which];
                     cb.onTrackChanged();
                     Toast.makeText(activity, "已切换: " + items[which], Toast.LENGTH_SHORT).show();
                     dialog.dismiss();

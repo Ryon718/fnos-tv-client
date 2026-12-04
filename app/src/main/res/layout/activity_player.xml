@@ -41,7 +41,7 @@
             android:paddingLeft="14dp" android:paddingRight="14dp"
             android:layout_centerVertical="true"
             android:layout_marginLeft="6dp"
-            android:nextFocusDown="@+id/btnDanmu" />
+            android:nextFocusDown="@+id/seekBar" />
 
         <TextView android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
@@ -134,21 +134,6 @@
         android:textSize="16sp"
         android:visibility="gone" />
 
-    <!-- 弹幕开关（左侧中间） -->
-    <Button android:id="@+id/btnDanmu"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_gravity="center_vertical|left"
-        android:layout_marginLeft="8dp"
-        android:background="@drawable/bg_chip"
-       
-        android:text="弹"
-        android:textColor="#FFF"
-        android:textSize="12sp"
-        android:focusable="true"
-        android:nextFocusDown="@+id/seekBar"
-        android:visibility="invisible" />
-
     <!-- 锁定按钮（右侧中间） -->
     <ImageView android:id="@+id/btnLock"
         android:layout_width="40dp"
@@ -183,7 +168,7 @@
             android:max="1000"
             android:progress="0"
             android:focusable="true"
-            android:nextFocusUp="@+id/btnDanmu"
+            android:nextFocusUp="@+id/btnBack"
             android:nextFocusDown="@+id/btnPlayPause"
             android:background="@drawable/seekbar_bg_focus"
             android:progressDrawable="@drawable/seeker_progress"
@@ -344,9 +329,65 @@
                     android:gravity="center"
                     android:paddingLeft="16dp" android:paddingRight="16dp"
                     android:minWidth="0dp" android:minHeight="0dp"
-                    android:visibility="gone" />
+                     />
 
             </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 播放设置行：弹幕 / 音轨 / 字幕 / HDR -->
+        <LinearLayout
+            android:id="@+id/playerSettingsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/btnDanmu"
+                android:layout_width="wrap_content" android:layout_height="38dp"
+                android:background="@drawable/bg_player_chip" android:text="弹幕设置"
+                android:textColor="#FFEDEFF3" android:textSize="12sp"
+                android:focusable="true" android:gravity="center"
+                android:paddingLeft="14dp" android:paddingRight="14dp"
+                android:layout_marginRight="8dp"
+                android:minWidth="0dp" android:minHeight="0dp"
+                android:nextFocusUp="@+id/btnPlayPause"
+                android:nextFocusRight="@+id/btnAudioTrack" />
+
+            <Button android:id="@+id/btnAudioTrack"
+                android:layout_width="wrap_content" android:layout_height="38dp"
+                android:background="@drawable/bg_player_chip" android:text="音轨"
+                android:textColor="#FFEDEFF3" android:textSize="12sp"
+                android:focusable="true" android:gravity="center"
+                android:paddingLeft="14dp" android:paddingRight="14dp"
+                android:layout_marginRight="8dp"
+                android:minWidth="0dp" android:minHeight="0dp"
+                android:nextFocusUp="@+id/btnPlayPause"
+                android:nextFocusLeft="@+id/btnDanmu"
+                android:nextFocusRight="@+id/btnSubtitleTrack" />
+
+            <Button android:id="@+id/btnSubtitleTrack"
+                android:layout_width="wrap_content" android:layout_height="38dp"
+                android:background="@drawable/bg_player_chip" android:text="字幕"
+                android:textColor="#FFEDEFF3" android:textSize="12sp"
+                android:focusable="true" android:gravity="center"
+                android:paddingLeft="14dp" android:paddingRight="14dp"
+                android:layout_marginRight="8dp"
+                android:minWidth="0dp" android:minHeight="0dp"
+                android:nextFocusUp="@+id/btnPlayPause"
+                android:nextFocusLeft="@+id/btnAudioTrack"
+                android:nextFocusRight="@+id/btnHdrToggle" />
+
+            <Button android:id="@+id/btnHdrToggle"
+                android:layout_width="wrap_content" android:layout_height="38dp"
+                android:background="@drawable/bg_player_chip" android:text="HDR"
+                android:textColor="#FFEDEFF3" android:textSize="12sp"
+                android:focusable="true" android:gravity="center"
+                android:paddingLeft="14dp" android:paddingRight="14dp"
+                android:minWidth="0dp" android:minHeight="0dp"
+                android:nextFocusUp="@+id/btnPlayPause"
+                android:nextFocusLeft="@+id/btnSubtitleTrack" />
 
         </LinearLayout>
 
@@ -413,52 +454,6 @@
             </LinearLayout>
 
         </ScrollView>
-
-        <LinearLayout
-            android:id="@+id/trackBtnRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:layout_marginTop="6dp">
-
-            <Button android:id="@+id/btnAudioTrack"
-                android:layout_width="wrap_content" android:layout_height="34dp"
-                android:background="@drawable/bg_chip"
-                android:text="音轨"
-                android:textColor="#EEE" android:textSize="12sp"
-                android:focusable="true"
-                android:layout_marginRight="6dp"
-                android:gravity="center"
-                android:paddingLeft="10dp" android:paddingRight="10dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:nextFocusDown="@+id/btnCloseInfo" />
-
-            <Button android:id="@+id/btnSubtitleTrack"
-                android:layout_width="wrap_content" android:layout_height="34dp"
-                android:background="@drawable/bg_chip"
-                android:text="字幕"
-                android:textColor="#EEE" android:textSize="12sp"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingLeft="10dp" android:paddingRight="10dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:layout_marginRight="6dp"
-                android:nextFocusDown="@+id/btnHdrToggle" />
-
-            <Button android:id="@+id/btnHdrToggle"
-                android:layout_width="wrap_content" android:layout_height="34dp"
-                android:background="@drawable/bg_chip"
-                android:text="HDR"
-                android:textColor="#EEE" android:textSize="12sp"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingLeft="10dp" android:paddingRight="10dp"
-                android:minWidth="0dp" android:minHeight="0dp"
-                android:layout_marginRight="6dp"
-                android:nextFocusDown="@+id/btnCloseInfo" />
-
-        </LinearLayout>
 
         <Button
             android:id="@+id/btnCloseInfo"

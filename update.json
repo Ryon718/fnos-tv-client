@@ -1,13 +1,13 @@
 {
-  "versionCode": 32,
-  "versionName": "1.1.28",
-  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.28/FnOSTV_v1.1.28.apk",
-  "changelog": "1. 配置同步网页里的「fnOS 服务器地址」改为「节目单 / 台标数据源」，TV 接收后直接写入 EPG 数据源\n2. fnOS 地址不再通过扫码通道修改，避免误改导致连不上服务器\n3. 其余字段不变：MoviePilot 地址、弹幕服务器地址，留空不覆盖原值",
+  "versionCode": 33,
+  "versionName": "1.1.29",
+  "apkUrl": "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.29/FnOSTV_v1.1.29.apk",
+  "changelog": "1. 播放界面下方新增独立设置行：弹幕设置 / 音轨 / 字幕 / HDR，与原有控制按钮同一套样式\n2. 信息页只保留视频音频信息和转码情况，不再放设置按钮\n3. 修复「亮度」按钮被隐藏导致设置入口不可用的问题\n4. 修复音轨切换时误把字幕标签写成音轨标签的问题",
   "forceUpdate": false,
   "apkUrls": [
-    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.28/FnOSTV_v1.1.28.apk",
-    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.28/FnOSTV_v1.1.28.apk",
-    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.28/FnOSTV_v1.1.28.apk"
+    "https://ghfast.top/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.29/FnOSTV_v1.1.29.apk",
+    "https://gh-proxy.com/https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.29/FnOSTV_v1.1.29.apk",
+    "https://github.com/Ryon718/fnos-tv-client/releases/download/v1.1.29/FnOSTV_v1.1.29.apk"
   ],
-  "sha256": "ab12f85dddf4beec4cc30a027caf43c610c0fba5a771fa06b5b7aebdef00edf8"
+  "sha256": "7c71972176e6707737a7bcdf802694e5137fa3b6ef9d83349b625ab31fc521e3"
 }

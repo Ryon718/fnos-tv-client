@@ -432,8 +432,8 @@ public class PlayerActivity extends AppCompatActivity {
         btnCloudMode.setNextFocusLeftId(btnBack.getId());
         btnCloudMode.setNextFocusDownId(btnLock.getId());
         btnBack.setNextFocusRightId(btnCloudMode.getId());
-        btnBack.setNextFocusDownId(btnDanmu.getId());
-        btnDanmu.setNextFocusUpId(btnBack.getId());
+        btnBack.setNextFocusDownId(seekBar.getId());
+        btnDanmu.setNextFocusUpId(btnPlayPause.getId());
         btnLock.setNextFocusUpId(btnCloudMode.getId());
 
         // 音轨/字幕选择按钮
@@ -1211,36 +1211,11 @@ public class PlayerActivity extends AppCompatActivity {
             // 信息面板打开时，禁止焦点跳到其他控件
             ((ViewGroup) controller).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             ((ViewGroup) topBar).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            // 信息面板内焦点全方向循环（防止方向键逃出面板）
-            View btnAudioTrack = findViewById(R.id.btnAudioTrack);
-            View btnSubtitleTrack = findViewById(R.id.btnSubtitleTrack);
-            View btnHdr = findViewById(R.id.btnHdrToggle);
-            if (btnAudioTrack != null) {
-                btnAudioTrack.setNextFocusUpId(btnCloseInfo.getId());
-                btnAudioTrack.setNextFocusLeftId(btnCloseInfo.getId());
-                btnAudioTrack.setNextFocusRightId(btnSubtitleTrack != null ? btnSubtitleTrack.getId() : (btnHdr != null ? btnHdr.getId() : btnCloseInfo.getId()));
-            }
-            if (btnSubtitleTrack != null) {
-                btnSubtitleTrack.setNextFocusUpId(btnCloseInfo.getId());
-                btnSubtitleTrack.setNextFocusLeftId(btnAudioTrack != null ? btnAudioTrack.getId() : btnCloseInfo.getId());
-                btnSubtitleTrack.setNextFocusRightId(btnHdr != null ? btnHdr.getId() : btnCloseInfo.getId());
-            }
-            if (btnHdr != null) {
-                btnHdr.setNextFocusUpId(btnCloseInfo.getId());
-                btnHdr.setNextFocusLeftId(btnSubtitleTrack != null ? btnSubtitleTrack.getId() : (btnAudioTrack != null ? btnAudioTrack.getId() : btnCloseInfo.getId()));
-                btnHdr.setNextFocusRightId(btnCloseInfo.getId());
-                btnHdr.setNextFocusDownId(btnCloseInfo.getId());
-            }
-            int closeDown = btnAudioTrack != null ? btnAudioTrack.getId()
-                    : (btnSubtitleTrack != null ? btnSubtitleTrack.getId()
-                    : (btnHdr != null ? btnHdr.getId() : btnCloseInfo.getId()));
-            btnCloseInfo.setNextFocusDownId(closeDown);
-            btnCloseInfo.setNextFocusLeftId(btnHdr != null ? btnHdr.getId()
-                    : (btnSubtitleTrack != null ? btnSubtitleTrack.getId()
-                    : (btnAudioTrack != null ? btnAudioTrack.getId() : btnCloseInfo.getId())));
-            btnCloseInfo.setNextFocusRightId(btnAudioTrack != null ? btnAudioTrack.getId()
-                    : (btnSubtitleTrack != null ? btnSubtitleTrack.getId()
-                    : (btnHdr != null ? btnHdr.getId() : btnCloseInfo.getId())));
+            // 设置按钮已移到播放控制栏，信息页只保留信息和关闭按钮
+            btnCloseInfo.setNextFocusUpId(btnCloseInfo.getId());
+            btnCloseInfo.setNextFocusDownId(btnCloseInfo.getId());
+            btnCloseInfo.setNextFocusLeftId(btnCloseInfo.getId());
+            btnCloseInfo.setNextFocusRightId(btnCloseInfo.getId());
             updateInfo();
             handler.removeCallbacks(infoRefreshR);
             handler.postDelayed(infoRefreshR, 1000);
@@ -1281,7 +1256,6 @@ public class PlayerActivity extends AppCompatActivity {
         controller.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
         topBar.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
         btnLock.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
-        btnDanmu.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
         if (show) {
             updateTitle();
             resetHideTimer();
